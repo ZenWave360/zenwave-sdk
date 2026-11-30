@@ -7,6 +7,8 @@ import io.zenwave360.sdk.options.asyncapi.AsyncapiRoleType;
 import io.zenwave360.sdk.plugins.AsyncAPIGeneratorPlugin;
 import nl.altindag.log.LogCaptor;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -125,5 +127,32 @@ public class AsyncAPIGeneratorJsonTest {
         new MainGenerator().generate(plugin);
 
         Assertions.assertTrue(new File(targetFolder + "/src/main/java/io/example/api/model/CustomerEvent.java").exists());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SpringCloudStream", "SpringKafka"})
+    public void test_generate_modulith_outbox_producer_null_safe_headers(String templates) throws Exception {
+        String targetFolder = "target/out/asyncapi_modulith_outbox_" + templates;
+        Plugin plugin = new AsyncAPIGeneratorPlugin()
+                .withApiFile("classpath:asyncapi-v3.yml")
+                .withTargetFolder(targetFolder)
+                .withOption("templates", templates)
+                .withOption("transactionalOutbox", "modulith")
+                .withOption("modelPackage", "io.example.api.model")
+                .withOption("producerApiPackage", "io.example.api.producer")
+                .withOption("consumerApiPackage", "io.example.api.consumer")
+                .withOption("role", AsyncapiRoleType.provider)
+                .withOption("style", ProgrammingStyle.imperative)
+                .withOption("skipFormatting", false);
+
+        new MainGenerator().generate(plugin);
+
+        String producer = Files.readString(Path.of(targetFolder, "src/main/java/io/example/api/producer/DefaultDefaultServiceEventsProducer.java"));
+        Assertions.assertTrue(producer.contains("applicationEventPublisher.publishEvent(message)"));
+        // headers may be null (1-arg default method in the producer interface): never dereference nor mutate the caller's map
+        Assertions.assertFalse(producer.replace("_headers.put(", "").contains("headers.put(\"spring"), "producer must not call put on (possibly null) caller headers");
+        Assertions.assertTrue(producer.contains("_headers.putAll(headers)"));
+        Assertions.assertTrue(producer.contains("_headers.put(\"spring.cloud.stream.sendto.destination\""));
+        Assertions.assertTrue(producer.contains("new MessageHeaders(_headers)"));
     }
 }
