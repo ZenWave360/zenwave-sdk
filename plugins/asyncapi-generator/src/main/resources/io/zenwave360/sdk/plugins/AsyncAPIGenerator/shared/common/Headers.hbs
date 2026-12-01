@@ -2,8 +2,13 @@
     static class {{message.x--javaTypeSimpleName}}Headers extends java.util.HashMap<String, Object> {
     {{~#if isProducer}}
         {{~#if (hasRuntimeHeaders message)}}
-        static java.util.Map<String, String> _runtimeheaders = java.util.Map.of({{{runtimeHeadersMap message}}});
+        static java.util.Map<String, String> _runtimeheaders = java.util.Map.ofEntries({{{runtimeHeadersMap message}}});
         {{/if}}
+        {{~#if (canGenerateKafkaKeySetter message)}}
+        public {{message.x--javaTypeSimpleName}}Headers withKafkaKey(Object key) {
+            return set("kafka_messageKey", key);
+        }
+        {{~/if}}
     {{~/if}}
     {{~#each message.headers.properties as |header|}}
         {{~#if header.description}}

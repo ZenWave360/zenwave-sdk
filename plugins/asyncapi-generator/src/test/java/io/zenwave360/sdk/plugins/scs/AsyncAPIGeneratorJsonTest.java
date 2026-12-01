@@ -8,7 +8,9 @@ import io.zenwave360.sdk.plugins.AsyncAPIGeneratorPlugin;
 import nl.altindag.log.LogCaptor;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -17,6 +19,69 @@ import java.nio.file.Path;
 public class AsyncAPIGeneratorJsonTest {
 
     private static LogCaptor logCaptor = LogCaptor.forRoot();
+
+    @ParameterizedTest
+    @CsvSource({"SpringCloudStream, none", "SpringKafka, none", "SpringCloudStream, modulith", "SpringKafka, modulith"})
+    void generatesBindingKeyWithNullableCallerOverride(String templates, String outbox, @TempDir Path temp) throws Exception {
+        String api = """
+                asyncapi: 3.1.0
+                info: {title: Orders, version: '1.0'}
+                channels:
+                  orders:
+                    address: orders
+                    messages:
+                      event: {$ref: '#/components/messages/OrderEvent'}
+                operations:
+                  publishOrder:
+                    action: send
+                    channel: {$ref: '#/channels/orders'}
+                components:
+                  messages:
+                    OrderEvent:
+                      name: OrderEvent
+                      bindings:
+                        kafka:
+                          key:
+                            type: string
+                            x-runtime-expression: '$message.payload#{#this.orderId}'
+                      headers:
+                        type: object
+                        properties:
+                          kafka_messageKey:
+                            type: string
+                            x-runtime-expression: '$message.payload#{#this.legacyId}'
+                      payload: {$ref: '#/components/schemas/Order'}
+                  schemas:
+                    Order:
+                      type: object
+                      properties:
+                        orderId: {type: string}
+                """;
+        if ("modulith".equals(outbox)) {
+            api = api.substring(0, api.indexOf("      headers:")) + api.substring(api.indexOf("      payload:"));
+        }
+        var apiFile = Files.writeString(temp.resolve("asyncapi.yml"), api);
+        Plugin plugin = new AsyncAPIGeneratorPlugin()
+                .withApiFile(apiFile.toUri().toString())
+                .withTargetFolder(temp.toString())
+                .withOption("templates", templates)
+                .withOption("transactionalOutbox", outbox)
+                .withOption("modelPackage", "io.example.api.model")
+                .withOption("producerApiPackage", "io.example.api.producer")
+                .withOption("consumerApiPackage", "io.example.api.consumer");
+
+        new MainGenerator().generate(plugin);
+
+        Path producerDir = temp.resolve("src/main/java/io/example/api/producer");
+        String producerInterface = Files.readString(producerDir.resolve("DefaultServiceEventsProducer.java"));
+        String producer = Files.readString(producerDir.resolve("DefaultDefaultServiceEventsProducer.java"));
+        Assertions.assertTrue(producerInterface.contains("withKafkaKey(Object key)"));
+        Assertions.assertTrue(producerInterface.contains("$message.payload#{#this.orderId}"));
+        Assertions.assertFalse(producerInterface.contains("#this.legacyId"));
+        Assertions.assertTrue(producer.contains("processRuntimeHeaders(payload, _headers"));
+        Assertions.assertTrue(producer.contains("if (headers.containsKey(name))"));
+        Assertions.assertTrue(producer.contains("_headers.remove(\"kafka_messageKey\", null)"));
+    }
 
     @BeforeAll
     public static void setupLogCaptor() {

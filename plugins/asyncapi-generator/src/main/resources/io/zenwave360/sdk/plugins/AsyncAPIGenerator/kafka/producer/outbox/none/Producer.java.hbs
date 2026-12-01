@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.context.ApplicationContext;
-import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageHeaders;
 import org.springframework.messaging.support.MessageBuilder;
@@ -65,11 +64,8 @@ public class {{producerClassName serviceName operationRoleType}} implements {{pr
      */
     public boolean {{operation.operationId}}{{methodSuffix message operation producer=true}}({{message.x--javaType}} payload, {{message.x--javaTypeSimpleName}}Headers headers) {
         log.debug("Sending message to topic: {}", {{asInstanceName operation.x--channel}}TopicName);
-        {{~#if (hasRuntimeHeaders message)}}
-        headers = headers != null ? headers : new {{message.x--javaTypeSimpleName}}Headers();
-        processRuntimeHeaders(payload, headers, {{message.x--javaTypeSimpleName}}Headers._runtimeheaders);
-        {{~/if}}
-        Message message = MessageBuilder.createMessage({{#if (hasEnterpriseEnvelope operation)}}wrap(wrapNullPayload(payload)){{else}}wrapNullPayload(payload){{/if}}, new MessageHeaders(headers));
+{{> (partial "../../../../shared/producer/partials/prepare-headers")}}
+        Message message = MessageBuilder.createMessage({{#if (hasEnterpriseEnvelope operation)}}wrap(wrapNullPayload(payload)){{else}}wrapNullPayload(payload){{/if}}, new MessageHeaders(_headers));
         return sendMessage({{asInstanceName operation.x--channel}}TopicName, message, {{asInstanceName operation.x--channel}}Timeout);
     }
 
@@ -91,7 +87,6 @@ public class {{producerClassName serviceName operationRoleType}} implements {{pr
 
     private boolean sendMessage(String topicName, Message message, int timeout) {
         try {
-			Object key = message.getHeaders().get(KafkaHeaders.KEY);
             var record = kafkaTemplate.getMessageConverter().fromMessage(message, topicName);
             kafkaTemplate.send(record).get(timeout, TimeUnit.SECONDS);
             return true;

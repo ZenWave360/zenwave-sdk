@@ -12,19 +12,21 @@
         var context = new org.springframework.expression.spel.support.StandardEvaluationContext(payload);
 
         for (Map.Entry<String, String> runtimeHeader : runtimeHeaders.entrySet()) {
+            String name = runtimeHeader.getKey();
+            if (headers.containsKey(name)) {
+                continue;
+            }
             String location = runtimeHeader.getValue().replace("$message.payload", "").trim();
             if (location.startsWith("#{") && location.endsWith("}")) {
                 var expression = location.substring(2, location.length() - 1);
                 var value = parser.parseExpression(expression).getValue(context);
-                if (!headers.containsKey(runtimeHeader.getKey())) {
-                    headers.put(runtimeHeader.getKey(), value);
-                }
+                headers.put(name, value);
                 continue;
             }
             if (location.startsWith("$")) {
                 var suppliedValue = getSuppliedValue(location.substring(1));
                 if (suppliedValue != null) {
-                    headers.put(runtimeHeader.getKey(), suppliedValue.orElse(null));
+                    headers.put(name, suppliedValue.orElse(null));
                 }
                 continue;
             }
@@ -44,9 +46,7 @@
                             }
                         }
                     }
-                    if (!headers.containsKey(runtimeHeader.getKey())) {
-                        headers.put(runtimeHeader.getKey(), value);
-                    }
+                    headers.put(name, value);
                 }
                 catch (java.beans.IntrospectionException | java.lang.reflect.InvocationTargetException
                         | IllegalAccessException e) {

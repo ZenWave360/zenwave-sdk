@@ -70,11 +70,8 @@ public class {{producerInMemoryName serviceName operationRoleType}} implements {
      */
     public boolean {{operation.operationId}}{{methodSuffix message operation producer=true}}({{message.x--javaType}} payload, {{message.x--javaTypeSimpleName}}Headers headers) {
         log.debug("Capturing message to topic: {}", {{operation.operationId}}BindingName);
-        {{~#if (hasRuntimeHeaders message)}}
-        headers = headers != null ? headers : new {{message.x--javaTypeSimpleName}}Headers();
-        processRuntimeHeaders(payload, headers, {{message.x--javaTypeSimpleName}}Headers._runtimeheaders);
-        {{~/if}}
-        Message message = MessageBuilder.createMessage({{#if (hasEnterpriseEnvelope operation)}}wrap(wrapNullPayload(payload)){{else}}wrapNullPayload(payload){{/if}}, new MessageHeaders(headers));
+{{> (partial "../partials/prepare-headers")}}
+        Message message = MessageBuilder.createMessage({{#if (hasEnterpriseEnvelope operation)}}wrap(wrapNullPayload(payload)){{else}}wrapNullPayload(payload){{/if}}, new MessageHeaders(_headers));
         return appendCapturedMessage({{operation.operationId}}BindingName, message);
     }
 

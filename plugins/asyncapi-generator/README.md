@@ -382,21 +382,21 @@ See [Implementing a Transactional OutBox With AsyncAPI, SpringModulith and ZenWa
 
 ZenWave SDK provides `x-runtime-expression` for automatic header population at runtime. Values for this extension property are:
 
-- `$message.payload#/<json pointer fragment>`: follows the same format as AsyncAPI [Correlation ID](https://www.asyncapi.com/docs/reference/specification/v2.5.0#correlationIdObject) object.
 - `$message.payload#{ <SpEL expression> }`: will use the SpEL expression to populate the header value.
+- `$message.payload#/<json pointer fragment>`: follows the same format as AsyncAPI [Correlation ID](https://www.asyncapi.com/docs/reference/specification/v2.5.0#correlationIdObject) object.
 - `$supplierBeanName`: will use a bean named `supplierBeanName` (you can use any other name) of type `java.function.Supplier` configured in your Spring context.
+
+Runtime expressions, including suppliers, fill missing headers. A caller-supplied value takes precedence, including an explicit `null`.
 
 ```yaml
     CustomerEventMessage:
       name: CustomerEventMessage
-      // [...] other properties omitted for brevity
       headers:
         type: object
         properties:
-          kafka_messageKey:
+          customer-id:
             type: string
-            description: This one will be populated automatically at runtime
-            x-runtime-expression: $message.payload#/customer/id
+            x-runtime-expression: '$message.payload#{#this.customer?.id}'
           tracingId:
             type: string
             description: This one will be populated automatically at runtime
@@ -441,6 +441,23 @@ And provide a bean of type `java.function.Supplier` in your Spring context:
         return () -> "some-value";
     }
 ```
+
+### Kafka record keys
+
+Declare the record key on the AsyncAPI message.
+
+```yaml
+# message bindings
+bindings:
+  kafka:
+    key:
+      type: string
+      x-runtime-expression: '$message.payload#{#this.orderId}'
+```
+
+The generated `withKafkaKey(value)` overrides the expression. Call `withKafkaKey(null)` to send an unkeyed record. If a custom header already generates a `withKafkaKey` setter, use `set("kafka_messageKey", value)` for the record key.
+
+A binding expression takes precedence over a legacy `headers.properties.kafka_messageKey` expression, including when it resolves to null. The generator warns when a spec supplies both expressions. Spring Cloud Stream uses `kafka_messageKey` internally.
 
 ### InMemory Events Producer for Tests (Mocks)
 

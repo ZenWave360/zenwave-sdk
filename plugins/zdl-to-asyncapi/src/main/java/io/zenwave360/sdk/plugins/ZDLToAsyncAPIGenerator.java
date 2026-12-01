@@ -6,6 +6,7 @@ import java.util.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
 
 import com.github.jknack.handlebars.Handlebars;
 import io.zenwave360.sdk.doc.DocumentedOption;
@@ -40,7 +41,7 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
         }
     }
 
-    ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
+    ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory().disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER));
     ObjectMapper jsonMapper = new ObjectMapper();
 
     public enum SchemaFormat {
@@ -89,6 +90,8 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
     }
 
     private final TemplateInput zdlToAsyncAPITemplate = new TemplateInput("io/zenwave360/sdk/plugins/ZDLToAsyncAPIGenerator/ZDLToAsyncAPI{{asyncapiVersion}}.yml", "{{targetFile}}").withMimeType(OutputFormatType.YAML);
+    private final TemplateInput commonHeadersTemplate = new TemplateInput(
+            "io/zenwave360/sdk/plugins/ZDLToAsyncAPIGenerator/CommonHeaders.yml", "CommonHeaders.yml");
 
     protected Map<String, Object> getModel(Map<String, Object> contextModel) {
         return (Map) contextModel.get(sourceProperty);
@@ -99,7 +102,7 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
     public GeneratedProjectFiles generate(Map<String, Object> contextModel) {
         GeneratedProjectFiles generatedProjectFiles = new GeneratedProjectFiles();
         Map<String, Object> model = getModel(contextModel);
-        List<String> serviceNames = JSONPath.get(model, "$.services[*].name");
+        List<String> serviceNames = JSONPath.get(model, "$.services[*].name", List.of());
         model.put("serviceNames", serviceNames);
 
         Map<String, Object> channels = new LinkedHashMap<>();
@@ -108,7 +111,7 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
         model.put("operations", operations);
 
         // input commands: one binding per provider-side @asyncapi occurrence (repeatable annotation)
-        var messages = new LinkedHashMap<>();
+        var messages = new LinkedHashMap<Object, Object>();
         model.put("messages", messages);
         var ownEventChannels = new HashSet<String>(JSONPath.get(model, "$.events[*].options.asyncapi.channel", List.<String>of()));
         List<AsyncApiBinding> providerBindings = providerAsyncApiBindings(model);
@@ -133,7 +136,14 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
                 buildCommandChannelV2(binding, channels, model, messages);
             }
         }
-        addAllEventsAsMessages(messages, JSONPath.get(model, "$.events", Map.of()), responseEventNames);
+        String commonHeadersYaml = generateTemplateOutput(contextModel, commonHeadersTemplate, model, "").getContent();
+        var commonHeaders = commonHeaders(commonHeadersYaml);
+        addAllEventsAsMessages(messages, JSONPath.get(model, "$.events", Map.of()), responseEventNames, commonHeaders);
+        if (messages.isEmpty() || messages.values().stream().anyMatch(message -> JSONPath.get(message, "$.metadataYaml") == null)) {
+            model.put("commonHeadersYaml", commonHeadersYaml.stripTrailing());
+        } else {
+            model.remove("commonHeadersYaml");
+        }
 
         var methodsWithEvents = ZDLFindUtils.methodsWithEvents(model);
         for (Map<String, Object> method : methodsWithEvents) {
@@ -185,7 +195,8 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
         return generatedProjectFiles;
     }
 
-    private void addAllEventsAsMessages(LinkedHashMap<Object, Object> allMessages, Map<String, Map> events, Set<String> responseEventNames) {
+    private void addAllEventsAsMessages(LinkedHashMap<Object, Object> allMessages, Map<String, Map> events,
+                                       Set<String> responseEventNames, Map<String, Object> commonHeaders) {
         for (Map.Entry<String, Map> event : events.entrySet()) {
             if(JSONPath.get(event.getValue(), "$.options.embedded") != null) {
                 continue;
@@ -194,8 +205,76 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
             message.put("summary", firstNonNull(event.getValue().get("javadoc"), event.getKey()));
             var messageKind = responseEventNames.contains(event.getKey()) ? MessageKind.RESPONSE : MessageKind.EVENT;
             message.put("messageName", messageName(event.getKey(), messageKind));
+            var metadata = eventMessageMetadata(event.getValue(), commonHeaders);
+            if (!metadata.isEmpty()) {
+                message.put("metadataYaml", yamlFragment(metadata, 6));
+            }
             allMessages.put(event.getKey(), message);
         }
+    }
+
+    private Map<String, Object> eventMessageMetadata(Map<String, Object> event, Map<String, Object> commonHeaders) {
+        String key = JSONPath.get(event, "$.options.asyncapi.key");
+        var headerOptions = ZDLFindUtils.methodOptionOccurrences(event, "header");
+        if (key == null && headerOptions.isEmpty()) {
+            return Map.of();
+        }
+
+        var metadata = new LinkedHashMap<String, Object>();
+        var headers = new LinkedHashMap<>(commonHeaders);
+        if (key != null) {
+            Map<String, Object> field = JSONPath.get(event, "$.fields['" + key + "']");
+            if (field == null || Boolean.TRUE.equals(field.get("isArray"))) {
+                throw new IllegalArgumentException("Kafka key must name a scalar field of event " + event.get("name") + ": " + key);
+            }
+            var schema = messageValueSchema(field.get("type"), "Kafka key " + event.get("name") + "." + key);
+            schema.put("x-runtime-expression", "$message.payload#{#this." + key + "}");
+            metadata.put("bindings", Map.of("kafka", Maps.of("bindingVersion", "0.5.0", "key", schema)));
+            headers.remove("kafka_messageKey");
+        }
+
+        var declaredHeaders = new HashSet<String>();
+        for (Object option : headerOptions) {
+            if (!(option instanceof Map<?, ?> header) || !(header.get("name") instanceof String name) || name.isBlank()) {
+                throw new IllegalArgumentException("@header requires a name on event " + event.get("name"));
+            }
+            if (!declaredHeaders.add(name) || (key != null && "kafka_messageKey".equals(name))) {
+                throw new IllegalArgumentException("Duplicate or reserved @header on event " + event.get("name") + ": " + name);
+            }
+            var schema = messageValueSchema(header.get("type"), "Header " + name + " on event " + event.get("name"));
+            if (header.get("runtimeExpression") instanceof String expression && !expression.isBlank()) {
+                schema.put("x-runtime-expression", expression);
+            }
+            headers.put(name, schema);
+        }
+        if (!headers.isEmpty()) {
+            metadata.put("headers", headerSchema(headers));
+        }
+        return metadata;
+    }
+
+    private Map<String, Object> messageValueSchema(Object type, String location) {
+        if (!(type instanceof String name) || !List.of("String", "TextBlob", "Integer", "Long", "Float", "Double",
+                "BigDecimal", "Boolean", "UUID", "LocalDate", "ZonedDateTime", "Instant", "Duration").contains(name)) {
+            throw new IllegalArgumentException("Unsupported ZDL scalar type for " + location + ": " + type);
+        }
+        return EntitiesToSchemasConverter.schemaTypeAndFormat(name);
+    }
+
+    private Map<String, Object> commonHeaders(String commonHeadersYaml) {
+        try {
+            return JSONPath.get(yamlMapper.readValue(commonHeadersYaml, Map.class), "$.properties");
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Invalid common message headers", e);
+        }
+    }
+
+    private Map<String, Object> headerSchema(Map<String, Object> properties) {
+        return Maps.of("type", "object", "properties", properties);
+    }
+
+    private String yamlFragment(Map<String, Object> value, int indentation) {
+        return writeAsString(yamlMapper, value).indent(indentation).stripTrailing();
     }
 
     private String messageName(Object payloadName, MessageKind messageKind) {

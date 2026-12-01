@@ -17,6 +17,9 @@ import io.zenwave360.sdk.parsers.DefaultYamlParser;
 import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -30,6 +33,57 @@ import io.zenwave360.sdk.zdl.GeneratedProjectFiles;
 public class ZDLToAsyncAPIGeneratorTest {
 
     ObjectMapper mapper = new ObjectMapper(new YAMLFactory());
+
+    @ParameterizedTest
+    @EnumSource(value = AsyncapiVersionType.class, names = {"v2", "v3"})
+    void generatesKafkaKeyAndRepeatedEventHeaders(AsyncapiVersionType version) throws Exception {
+        String zdl = """
+                @asyncapi({channel: "stock-unavailable", topic: "orders.stock-unavailable", key: orderId})
+                @header({name: "customer-id", type: String, runtimeExpression: "$message.payload#{#this.customerId}"})
+                @header({name: "attempt", type: Integer})
+                event StockUnavailable {
+                    orderId String
+                    customerId String
+                }
+                """;
+        var model = new ZDLProcessor().process(new ZDLParser().withContent(zdl).parse());
+        var generator = new ZDLToAsyncAPIGenerator();
+        generator.asyncapiVersion = version;
+        generator.includeKafkaCommonHeaders = true;
+        generator.includeCloudEventsHeaders = true;
+
+        var document = mapper.readValue(generator.generate(model).getAllTemplateOutputs().get(0).getContent(), Map.class);
+        var path = "$.components.messages.StockUnavailable" + (version == AsyncapiVersionType.v3 ? "Event" : "Message");
+        Map<?, ?> message = JSONPath.get(document, path);
+        Assertions.assertEquals("string", JSONPath.get(message, "$.bindings.kafka.key.type"));
+        Assertions.assertEquals("$message.payload#{#this.orderId}", JSONPath.get(message, "$.bindings.kafka.key.x-runtime-expression"));
+        Assertions.assertEquals("$message.payload#{#this.customerId}", JSONPath.get(message, "$.headers.properties.customer-id.x-runtime-expression"));
+        Assertions.assertEquals("int32", JSONPath.get(message, "$.headers.properties.attempt.format"));
+        Assertions.assertNull(JSONPath.get(message, "$.headers.properties.kafka_messageKey"));
+        Assertions.assertNull(message.get("traits"));
+        Assertions.assertEquals("string", JSONPath.get(message, "$.headers.properties.ce-time.type"));
+        Assertions.assertEquals("Event type", JSONPath.get(message, "$.headers.properties.ce-type.description"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"OrdersService, Orders", "OrdersUseCases, Orders", "OrdersUseCase, OrdersUseCase", "Ordersservice, Ordersservice"})
+    void preservesCloudEventsTraitTextAndSource(String serviceName, String source) throws Exception {
+        String zdl = """
+                entity Order { orderId String }
+                service %s for (Order) {
+                    updateOrder(Order) Order withEvents StockUnavailable
+                }
+                event StockUnavailable { orderId String }
+                """.formatted(serviceName);
+        var model = new ZDLProcessor().process(new ZDLParser().withContent(zdl).parse());
+        var generator = new ZDLToAsyncAPIGenerator();
+        generator.includeCloudEventsHeaders = true;
+
+        String yaml = generator.generate(model).getAllTemplateOutputs().get(0).getContent();
+        Assertions.assertTrue(yaml.contains("          # CloudEvents Attributes"));
+        Assertions.assertTrue(yaml.contains("            description: Event type"));
+        Assertions.assertTrue(yaml.contains("x-runtime-expression: $message.payload#{\"" + source + "\"}"));
+    }
 
     private Map<String, Object> loadZDLModelFromResource(String resource) throws Exception {
         Map<String, Object> model = new ZDLParser().withZdlFile(resource).parse();
