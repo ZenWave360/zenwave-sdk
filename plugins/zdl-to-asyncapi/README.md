@@ -33,6 +33,22 @@ event OrderStatusUpdated {
 
 This is as a compact format as it can get! Saving you a lot of typing and giving you very concise representation of your events.
 
+## Kafka keys and event headers
+
+Use `key` to name a scalar payload field. Repeat `@header` for optional headers with ZDL scalar types.
+
+```zdl
+@asyncapi({channel: "stock-unavailable", topic: "orders.stock-unavailable", key: orderId})
+@header({name: "customer-id", type: String, runtimeExpression: "$message.payload#{#this.customerId}"})
+@header({name: "trace-id", type: String})
+event StockUnavailable {
+    orderId String
+    customerId String
+}
+```
+
+The generated message uses `bindings.kafka.key` with a SpEL expression for `orderId`. It omits `kafka_messageKey` from the message headers even with `includeKafkaCommonHeaders` enabled. The generated producer fills `customer-id` at send time. Callers can supply `trace-id`.
+
 ## Options
 
 | **Option**                  | **Description**                                                                                       | **Type**            | **Default**             | **Values**   |

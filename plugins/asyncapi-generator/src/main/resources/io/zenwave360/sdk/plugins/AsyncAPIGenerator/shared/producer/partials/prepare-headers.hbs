@@ -1,0 +1,15 @@
+        var _headers = new {{message.x--javaTypeSimpleName}}Headers();
+        if (headers != null) {
+            _headers.putAll(headers);
+        }
+        {{~#if (hasRuntimeHeaders message)}}
+        processRuntimeHeaders(payload, _headers, {{message.x--javaTypeSimpleName}}Headers._runtimeheaders);
+        {{~/if}}
+        {{~#if (hasStringKafkaKeyExpression message)}}
+        // Avro string fields can return Utf8. Kafka's StringSerializer expects a Java String.
+        if ((headers == null || !headers.containsKey("kafka_messageKey"))
+                && _headers.get("kafka_messageKey") instanceof CharSequence key) {
+            _headers.put("kafka_messageKey", key.toString());
+        }
+        {{~/if}}
+        _headers.remove("kafka_messageKey", null);

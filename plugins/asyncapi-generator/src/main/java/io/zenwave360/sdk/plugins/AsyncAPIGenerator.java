@@ -1,6 +1,7 @@
 package io.zenwave360.sdk.plugins;
 
 import io.zenwave360.sdk.MainGenerator;
+import io.zenwave360.sdk.utils.ClassLoaderUtils;
 import io.zenwave360.sdk.doc.DocumentedOption;
 import io.zenwave360.sdk.generators.AbstractAsyncapiGenerator;
 import io.zenwave360.sdk.options.ProgrammingStyle;
@@ -8,15 +9,19 @@ import io.zenwave360.sdk.plugins.templates.SpringCloudStreamTemplates;
 import io.zenwave360.sdk.plugins.templates.AsyncAPIHandlebarsHelpers;
 import io.zenwave360.sdk.plugins.templates.SpringKafkaTemplates;
 import io.zenwave360.sdk.templating.HandlebarsEngine;
+import io.zenwave360.sdk.templating.TemplateOutput;
 import io.zenwave360.sdk.utils.JSONPath;
+import io.zenwave360.sdk.zdl.GeneratedProjectFiles;
 import org.apache.commons.lang3.StringEscapeUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static io.zenwave360.sdk.templating.OutputFormatType.JAVA;
@@ -24,6 +29,7 @@ import static io.zenwave360.sdk.templating.OutputFormatType.JAVA;
 public class AsyncAPIGenerator extends AbstractAsyncapiGenerator {
 
     private Logger log = LoggerFactory.getLogger(getClass());
+    private final Set<Map<String, Object>> warnedKafkaKeys = Collections.newSetFromMap(new IdentityHashMap<>());
 
     public enum TransactionalOutboxType {
         none, modulith
@@ -80,6 +86,31 @@ public class AsyncAPIGenerator extends AbstractAsyncapiGenerator {
     @DocumentedOption(description = "Templates to use for code generation.", values = {"SpringCloudStream", "SpringKafka", "FQ Class Name"})
     public String templates = "SpringCloudStream";
 
+    @Override
+    public GeneratedProjectFiles generate(Map<String, Object> contextModel) {
+        warnedKafkaKeys.clear();
+        return super.generate(contextModel);
+    }
+
+    @Override
+    public List<TemplateOutput> processServiceOperations(Map<String, Object> contextModel,
+            Map.Entry<String, List<Map<String, Object>>> operationsByTag, OperationRoleType role, Templates templates) {
+        if (role.isProducer()) {
+            for (var message : operationMessageValues(operationsByTag.getValue())) {
+                if (kafkaKeyExpression(message) != null
+                        && JSONPath.get(message, "$.headers.properties.kafka_messageKey['" + runtimeHeadersProperty + "']") != null
+                        && warnedKafkaKeys.add(message)) {
+                    log.warn("Using the Kafka binding key expression instead of the kafka_messageKey expression for {}", message.get("name"));
+                }
+            }
+        }
+        return super.processServiceOperations(contextModel, operationsByTag, role, templates);
+    }
+
+    public String kafkaKeyExpression(Object message) {
+        return JSONPath.get(message, "$.bindings.kafka.key['" + runtimeHeadersProperty + "']");
+    }
+
     protected Templates configureTemplates() {
         Templates templatesObject = null;
         if("SpringCloudStream".equals(templates)) {
@@ -90,10 +121,10 @@ public class AsyncAPIGenerator extends AbstractAsyncapiGenerator {
         } else {
             // Instantiate FQ class name
             try {
-                templatesObject = (Templates) Class.forName(templates).getConstructor(AsyncAPIGenerator.class).newInstance(this);
+                templatesObject = (Templates) ClassLoaderUtils.loadClass(templates).getConstructor(AsyncAPIGenerator.class).newInstance(this);
             } catch (Exception e) {
                 try {
-                    templatesObject = (Templates) Class.forName(templates).getConstructor().newInstance();
+                    templatesObject = (Templates) ClassLoaderUtils.loadClass(templates).getConstructor().newInstance();
                 } catch (Exception ex) {
                     throw new RuntimeException(e);
                 }

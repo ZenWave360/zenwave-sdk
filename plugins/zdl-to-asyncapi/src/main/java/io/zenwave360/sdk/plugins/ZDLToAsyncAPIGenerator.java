@@ -6,6 +6,7 @@ import java.util.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
 
 import com.github.jknack.handlebars.Handlebars;
 import io.zenwave360.sdk.doc.DocumentedOption;
@@ -40,7 +41,7 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
         }
     }
 
-    ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
+    ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory().disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER));
     ObjectMapper jsonMapper = new ObjectMapper();
 
     public enum SchemaFormat {
@@ -54,6 +55,9 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
 
     @DocumentedOption(description = "Target file")
     public String targetFile;
+
+    @DocumentedOption(description = "AsyncAPI document version (info.version). Defaults to the ZDL config version, or 0.0.1")
+    public String version;
 
     @DocumentedOption(description = "Schema format for messages' payload")
     public SchemaFormat schemaFormat = SchemaFormat.schema;
@@ -86,6 +90,8 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
     }
 
     private final TemplateInput zdlToAsyncAPITemplate = new TemplateInput("io/zenwave360/sdk/plugins/ZDLToAsyncAPIGenerator/ZDLToAsyncAPI{{asyncapiVersion}}.yml", "{{targetFile}}").withMimeType(OutputFormatType.YAML);
+    private final TemplateInput commonHeadersTemplate = new TemplateInput(
+            "io/zenwave360/sdk/plugins/ZDLToAsyncAPIGenerator/CommonHeaders.yml", "CommonHeaders.yml");
 
     protected Map<String, Object> getModel(Map<String, Object> contextModel) {
         return (Map) contextModel.get(sourceProperty);
@@ -96,7 +102,7 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
     public GeneratedProjectFiles generate(Map<String, Object> contextModel) {
         GeneratedProjectFiles generatedProjectFiles = new GeneratedProjectFiles();
         Map<String, Object> model = getModel(contextModel);
-        List<String> serviceNames = JSONPath.get(model, "$.services[*].name");
+        List<String> serviceNames = JSONPath.get(model, "$.services[*].name", List.of());
         model.put("serviceNames", serviceNames);
 
         Map<String, Object> channels = new LinkedHashMap<>();
@@ -104,25 +110,40 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
         Map<String, Object> operations = new LinkedHashMap<>();
         model.put("operations", operations);
 
-        // input commands
-        var messages = new LinkedHashMap<>();
+        // input commands: one binding per provider-side @asyncapi occurrence (repeatable annotation)
+        var messages = new LinkedHashMap<Object, Object>();
         model.put("messages", messages);
-        var methodsWithCommands = JSONPath.get(model, "$.services[*].methods[*][?(@.options.asyncapi)]", Collections.<Map>emptyList()).stream().filter(method -> {
-            var api = JSONPath.get(method, "$.options.asyncapi.api", (String) null);
-            var role = JSONPath.get(model, "$.apis." + api + ".role");
-            return role == null || "provider".equals(role);
-        }).toList();
+        var ownEventChannels = new HashSet<String>(JSONPath.get(model, "$.events[*].options.asyncapi.channel", List.<String>of()));
+        List<AsyncApiBinding> providerBindings = providerAsyncApiBindings(model);
         Set<String> responseEventNames = new HashSet<>();
-        methodsWithCommands.forEach(method -> responseEventNames.addAll(ZDLFindUtils.methodEventsFlatList(method)));
-        for (Map<String, Object> method : methodsWithCommands) {
+        providerBindings.forEach(binding -> responseEventNames.addAll(ZDLFindUtils.methodEventsFlatList(binding.method())));
+        List<Map> methodsWithCommands = new ArrayList<>();
+        for (AsyncApiBinding binding : providerBindings) {
+            if (ownEventChannels.contains(binding.channel())) {
+                // self-consumed: this service receives its own event channel; the channel carries only the event message(s)
+                if (AsyncapiVersionType.v3.equals(asyncapiVersion)) {
+                    buildSelfConsumedOperation(binding, channels, operations, model);
+                }
+                continue;
+            }
+            if (!methodsWithCommands.contains(binding.method())) {
+                methodsWithCommands.add(binding.method());
+            }
             if (AsyncapiVersionType.v3.equals(asyncapiVersion)) {
-                buildMethodCommand(method, channels, operations, model, messages);
+                buildMethodCommand(binding, channels, operations, model, messages);
             }
             if (AsyncapiVersionType.v2.equals(asyncapiVersion)) {
-                buildCommandChannelV2(method, channels, model, messages);
+                buildCommandChannelV2(binding, channels, model, messages);
             }
         }
-        addAllEventsAsMessages(messages, JSONPath.get(model, "$.events", Map.of()), responseEventNames);
+        String commonHeadersYaml = generateTemplateOutput(contextModel, commonHeadersTemplate, model, "").getContent();
+        var commonHeaders = commonHeaders(commonHeadersYaml);
+        addAllEventsAsMessages(messages, JSONPath.get(model, "$.events", Map.of()), responseEventNames, commonHeaders);
+        if (messages.isEmpty() || messages.values().stream().anyMatch(message -> JSONPath.get(message, "$.metadataYaml") == null)) {
+            model.put("commonHeadersYaml", commonHeadersYaml.stripTrailing());
+        } else {
+            model.remove("commonHeadersYaml");
+        }
 
         var methodsWithEvents = ZDLFindUtils.methodsWithEvents(model);
         for (Map<String, Object> method : methodsWithEvents) {
@@ -174,7 +195,8 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
         return generatedProjectFiles;
     }
 
-    private void addAllEventsAsMessages(LinkedHashMap<Object, Object> allMessages, Map<String, Map> events, Set<String> responseEventNames) {
+    private void addAllEventsAsMessages(LinkedHashMap<Object, Object> allMessages, Map<String, Map> events,
+                                       Set<String> responseEventNames, Map<String, Object> commonHeaders) {
         for (Map.Entry<String, Map> event : events.entrySet()) {
             if(JSONPath.get(event.getValue(), "$.options.embedded") != null) {
                 continue;
@@ -183,8 +205,76 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
             message.put("summary", firstNonNull(event.getValue().get("javadoc"), event.getKey()));
             var messageKind = responseEventNames.contains(event.getKey()) ? MessageKind.RESPONSE : MessageKind.EVENT;
             message.put("messageName", messageName(event.getKey(), messageKind));
+            var metadata = eventMessageMetadata(event.getValue(), commonHeaders);
+            if (!metadata.isEmpty()) {
+                message.put("metadataYaml", yamlFragment(metadata, 6));
+            }
             allMessages.put(event.getKey(), message);
         }
+    }
+
+    private Map<String, Object> eventMessageMetadata(Map<String, Object> event, Map<String, Object> commonHeaders) {
+        String key = JSONPath.get(event, "$.options.asyncapi.key");
+        var headerOptions = ZDLFindUtils.methodOptionOccurrences(event, "header");
+        if (key == null && headerOptions.isEmpty()) {
+            return Map.of();
+        }
+
+        var metadata = new LinkedHashMap<String, Object>();
+        var headers = new LinkedHashMap<>(commonHeaders);
+        if (key != null) {
+            Map<String, Object> field = JSONPath.get(event, "$.fields['" + key + "']");
+            if (field == null || Boolean.TRUE.equals(field.get("isArray"))) {
+                throw new IllegalArgumentException("Kafka key must name a scalar field of event " + event.get("name") + ": " + key);
+            }
+            var schema = messageValueSchema(field.get("type"), "Kafka key " + event.get("name") + "." + key);
+            schema.put("x-runtime-expression", "$message.payload#{#this." + key + "}");
+            metadata.put("bindings", Map.of("kafka", Maps.of("bindingVersion", "0.5.0", "key", schema)));
+            headers.remove("kafka_messageKey");
+        }
+
+        var declaredHeaders = new HashSet<String>();
+        for (Object option : headerOptions) {
+            if (!(option instanceof Map<?, ?> header) || !(header.get("name") instanceof String name) || name.isBlank()) {
+                throw new IllegalArgumentException("@header requires a name on event " + event.get("name"));
+            }
+            if (!declaredHeaders.add(name) || (key != null && "kafka_messageKey".equals(name))) {
+                throw new IllegalArgumentException("Duplicate or reserved @header on event " + event.get("name") + ": " + name);
+            }
+            var schema = messageValueSchema(header.get("type"), "Header " + name + " on event " + event.get("name"));
+            if (header.get("runtimeExpression") instanceof String expression && !expression.isBlank()) {
+                schema.put("x-runtime-expression", expression);
+            }
+            headers.put(name, schema);
+        }
+        if (!headers.isEmpty()) {
+            metadata.put("headers", headerSchema(headers));
+        }
+        return metadata;
+    }
+
+    private Map<String, Object> messageValueSchema(Object type, String location) {
+        if (!(type instanceof String name) || !List.of("String", "TextBlob", "Integer", "Long", "Float", "Double",
+                "BigDecimal", "Boolean", "UUID", "LocalDate", "ZonedDateTime", "Instant", "Duration").contains(name)) {
+            throw new IllegalArgumentException("Unsupported ZDL scalar type for " + location + ": " + type);
+        }
+        return EntitiesToSchemasConverter.schemaTypeAndFormat(name);
+    }
+
+    private Map<String, Object> commonHeaders(String commonHeadersYaml) {
+        try {
+            return JSONPath.get(yamlMapper.readValue(commonHeadersYaml, Map.class), "$.properties");
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Invalid common message headers", e);
+        }
+    }
+
+    private Map<String, Object> headerSchema(Map<String, Object> properties) {
+        return Maps.of("type", "object", "properties", properties);
+    }
+
+    private String yamlFragment(Map<String, Object> value, int indentation) {
+        return writeAsString(yamlMapper, value).indent(indentation).stripTrailing();
     }
 
     private String messageName(Object payloadName, MessageKind messageKind) {
@@ -213,14 +303,70 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
         channels.put(channelName, channel);
     }
 
-    private void buildMethodCommand(Map method, Map<String, Object> channels, Map<String, Object> operations, Map<String, Object> model, LinkedHashMap<Object, Object> messages) {
-        if(isMethodCommandThirdPartyAPI(method, model)) {
-            return;
+    /**
+     * Provider-side {@code @asyncapi} occurrences: no {@code api}, or an {@code api} whose role is not {@code client}.
+     * Every occurrence of the repeatable annotation is a binding (not only the last one in {@code options.asyncapi}).
+     */
+    private List<AsyncApiBinding> providerAsyncApiBindings(Map<String, Object> model) {
+        List<AsyncApiBinding> bindings = new ArrayList<>();
+        List<Map<String, Object>> methods = JSONPath.get(model, "$.services[*].methods[*]", List.of());
+        for (Map<String, Object> method : methods) {
+            for (Object occurrence : ZDLFindUtils.methodOptionOccurrences(method, "asyncapi")) {
+                var asyncapi = occurrence instanceof Map<?, ?> map ? (Map<String, Object>) map : Map.<String, Object>of();
+                var api = (String) asyncapi.get("api");
+                var role = api != null ? JSONPath.get(model, "$.apis." + api + ".role") : null;
+                if (role == null || "provider".equals(role)) {
+                    bindings.add(new AsyncApiBinding(method, asyncapi));
+                }
+            }
         }
-        var operationId = JSONPath.get(method, "$.options.asyncapi.operationId", (String) null);
-        var commandName = firstNonNull(operationId, "do" + asJavaTypeName((String) method.get("name")));
-        var channelName = JSONPath.get(method, "$.options.asyncapi.channel", commandName + "Channel");
-        var topic = JSONPath.getFirst(method, "$.options.topic", "$.options.asyncapi.topic");
+        return bindings;
+    }
+
+    private record AsyncApiBinding(Map<String, Object> method, Map<String, Object> asyncapi) {
+        String operationName(String prefix) {
+            return firstNonNull((String) asyncapi.get("operationId"), prefix + asJavaTypeName((String) method.get("name")));
+        }
+
+        String channel() {
+            return (String) asyncapi.get("channel");
+        }
+    }
+
+    /**
+     * Receive operation on an event channel this service publishes itself (private consumption, e.g. a retry loop).
+     * Reuses the event message(s) of the channel: no command message is added, so the topic keeps a single payload contract.
+     */
+    private void buildSelfConsumedOperation(AsyncApiBinding binding, Map<String, Object> channels, Map<String, Object> operations, Map<String, Object> model) {
+        var channelName = binding.channel();
+        channels.computeIfAbsent(channelName, k -> Maps.of("address", "add topic here")); // keeps channel order; messages and address come from the event(s)
+        operations.put(selfConsumedOperationName(binding, operations, model), Maps.of("action", "receive", "serviceName", binding.method().get("serviceName"), "channel", channelName));
+    }
+
+    /**
+     * do&lt;Event&gt;, named after the first event of the channel, as the operation naming rules expect for a receive
+     * of that message. An explicit operationId wins; do&lt;Method&gt; when two methods consume the same channel.
+     */
+    private String selfConsumedOperationName(AsyncApiBinding binding, Map<String, Object> operations, Map<String, Object> model) {
+        var operationId = (String) binding.asyncapi().get("operationId");
+        if (operationId != null) {
+            return operationId;
+        }
+        Map<String, Map<String, Object>> events = JSONPath.get(model, "$.events", Map.of());
+        var eventName = events.values().stream()
+                .filter(event -> Objects.equals(binding.channel(), JSONPath.get(event, "$.options.asyncapi.channel")))
+                .map(event -> (String) event.get("name"))
+                .findFirst()
+                .orElse(null);
+        var name = eventName != null ? "do" + asJavaTypeName(eventName) : binding.operationName("do");
+        return operations.containsKey(name) ? binding.operationName("do") : name;
+    }
+
+    private void buildMethodCommand(AsyncApiBinding binding, Map<String, Object> channels, Map<String, Object> operations, Map<String, Object> model, LinkedHashMap<Object, Object> messages) {
+        var method = binding.method();
+        var commandName = binding.operationName("do");
+        var channelName = firstNonNull(binding.channel(), commandName + "Channel");
+        var topic = firstNonNull(JSONPath.get(method, "$.options.topic"), binding.asyncapi().get("topic"));
 
         var channel = (Map) channels.getOrDefault(channelName, Maps.of("address", "add topic here"));
         if(topic != null) {
@@ -235,22 +381,18 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
         message.put("messageName", messageName);
         messages.put(commandType, message);
 
-        var channelMessages = Maps.of(messageName, Map.of("$ref", "#/components/messages/" + messageName));
+        var channelMessages = (Map) channel.getOrDefault("messages", new LinkedHashMap<>());
+        channelMessages.put(messageName, Map.of("$ref", "#/components/messages/" + messageName));
         channel.put("messages", channelMessages);
         channels.put(channelName, channel);
         operations.put(commandName, Maps.of("action", "receive", "serviceName", method.get("serviceName"), "channel", channelName));
     }
 
-    private boolean isMethodCommandThirdPartyAPI(Map method, Map<String, Object> model) {
-        var api = JSONPath.get(method, "$.options.asyncapi.api", (String) null);
-        var role = JSONPath.get(model, "$.apis." + api + ".role");
-        return "client".equals(role);
-    }
-
-    private void buildCommandChannelV2(Map method, Map<String, Object> channels, Map<String, Object> model, LinkedHashMap<Object, Object> messages) {
-        var operationId = JSONPath.get(method, "$.options.asyncapi.operationId", "do" + asJavaTypeName((String) method.get("name")));
-        var channelName = JSONPath.get(method, "$.options.asyncapi.channel", operationId + "Channel");
-        var topic = JSONPath.getFirst(method, "$.options.topic", "$.options.asyncapi.topic");
+    private void buildCommandChannelV2(AsyncApiBinding binding, Map<String, Object> channels, Map<String, Object> model, LinkedHashMap<Object, Object> messages) {
+        var method = binding.method();
+        var operationId = binding.operationName("do");
+        var channelName = firstNonNull(binding.channel(), operationId + "Channel");
+        var topic = firstNonNull(JSONPath.get(method, "$.options.topic"), binding.asyncapi().get("topic"));
 
         var commandType = (String) method.get("parameter");
         var javadoc = firstNonNull(trimToNull((String) method.get("javadoc")), method.get("name"));
@@ -379,6 +521,7 @@ public class ZDLToAsyncAPIGenerator extends AbstractZDLGenerator {
         model.putAll(this.asConfigurationMap());
         model.put("context", contextModel);
         model.put("zdlModel", zdlModel);
+        model.put("apiVersion", firstNonNull(trimToNull(version), trimToNull(JSONPath.get(zdlModel, "$.config.version", (String) null)), "0.0.1"));
         model.put("isDefaultSchemaFormat", schemaFormat == SchemaFormat.schema);
         model.put("schemaFormatString", schemaFormat == SchemaFormat.schema ? defaultSchemaFormat : avroSchemaFormat);
         model.put("schemasAsString", schemasAsString);

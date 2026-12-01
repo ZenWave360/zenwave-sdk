@@ -1,7 +1,7 @@
 openapi: 3.0.1
 info:
   title: "{{title}}"
-  version: 0.0.1
+  version: "{{apiVersion}}"
   description: "{{title}}"
   contact:
     email: email@domain.com
@@ -25,7 +25,7 @@ tags:
 {{~/each}}
 
 
-paths:
+paths:{{#unless zdlModel.hasPaths}} {}{{/unless}}
 {{~#each zdlModel.services as |service|}}
   {{~#if service.isLegacy}}
     {{~> (partial 'legacy')~}}
@@ -126,7 +126,7 @@ paths:
 {{~/each}}
 
 {{{schemasAsString}}}
-{{~#if (or zdlModel.paginatedEntities service.isLegacy)}}
+{{~#if zdlModel.includePagination}}
     Page:
       type: object
       required:

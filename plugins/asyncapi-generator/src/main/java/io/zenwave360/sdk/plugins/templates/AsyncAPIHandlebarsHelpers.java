@@ -5,6 +5,7 @@ import io.zenwave360.sdk.plugins.AsyncAPIGenerator;
 import io.zenwave360.sdk.options.ProgrammingStyle;
 import io.zenwave360.sdk.templating.HandlebarsEngine;
 import io.zenwave360.sdk.utils.JSONPath;
+import io.zenwave360.sdk.utils.NamingUtils;
 import org.apache.commons.lang3.StringEscapeUtils;
 
 import java.util.*;
@@ -96,22 +97,44 @@ public class AsyncAPIHandlebarsHelpers {
 
     public Object hasRuntimeHeaders(Object context, Options options) {
         List<Map<String, Object>> messages = generator.operationMessageValues(context);
-        Object target = messages.isEmpty() ? context : messages;
-        var path = target instanceof List? "$[*].headers.properties[*]" : "$.headers.properties[*]";
-        return !JSONPath.get(target, path + generator.runtimeHeadersProperty, Collections.emptyList()).isEmpty();
+        if (messages.isEmpty()) {
+            return context instanceof Map<?, ?> && !runtimeExpressions(context).isEmpty();
+        }
+        return messages.stream().anyMatch(message -> !runtimeExpressions(message).isEmpty());
     }
 
     public Object runtimeHeadersMap(Object message, Options options) {
-        List<String> runtimeHeaders = new ArrayList<>();
-        Map<String, Map> headers = JSONPath.get(message, "$.headers.properties");
-        for (String header : headers.keySet()) {
-            String location = JSONPath.get(headers.get(header), "$." + generator.runtimeHeadersProperty);
-            if(location != null) {
-                runtimeHeaders.add("\"" + header + "\"");
-                runtimeHeaders.add("\"" + StringEscapeUtils.escapeJava(location) + "\"");
-            }
+        return runtimeExpressions(message).entrySet().stream()
+                .map(entry -> "java.util.Map.entry(\"" + StringEscapeUtils.escapeJava(entry.getKey())
+                        + "\", \"" + StringEscapeUtils.escapeJava(entry.getValue()) + "\")")
+                .collect(Collectors.joining(", "));
+    }
+
+    public boolean canGenerateKafkaKeySetter(Object message, Options options) {
+        if (JSONPath.get(message, "$.bindings.kafka.key") == null) {
+            return false;
         }
-        return runtimeHeaders.stream().collect(Collectors.joining(", "));
+        Map<String, Object> headers = JSONPath.get(message, "$.headers.properties", Map.of());
+        return headers.keySet().stream().map(NamingUtils::asInstanceName).noneMatch("withKafkaKey"::equals);
+    }
+
+    public boolean hasStringKafkaKeyExpression(Object message, Options options) {
+        return generator.kafkaKeyExpression(message) != null && "string".equals(JSONPath.get(message, "$.bindings.kafka.key.type"));
+    }
+
+    private Map<String, String> runtimeExpressions(Object message) {
+        var expressions = new LinkedHashMap<String, String>();
+        Map<String, Map<String, Object>> headers = JSONPath.get(message, "$.headers.properties", Map.of());
+        headers.forEach((name, schema) -> {
+            if (schema.get(generator.runtimeHeadersProperty) instanceof String expression) {
+                expressions.put(name, expression);
+            }
+        });
+        String keyExpression = generator.kafkaKeyExpression(message);
+        if (keyExpression != null) {
+            expressions.put("kafka_messageKey", keyExpression);
+        }
+        return expressions;
     }
 
     public Object propertyType(Object context, Options options) {
@@ -236,25 +259,10 @@ public class AsyncAPIHandlebarsHelpers {
             return null;
         });
 
-        handlebarsEngine.getHandlebars().registerHelper("hasRuntimeHeaders", (context, options) -> {
-            List<Map<String, Object>> messages = generator.operationMessageValues(context);
-            Object target = messages.isEmpty() ? context : messages;
-            var path = target instanceof List? "$[*].headers.properties[*]" : "$.headers.properties[*]";
-            return !JSONPath.get(target, path + generator.runtimeHeadersProperty, Collections.emptyList()).isEmpty();
-        });
-
-        handlebarsEngine.getHandlebars().registerHelper("runtimeHeadersMap", (message, options) -> {
-            List<String> runtimeHeaders = new ArrayList<>();
-            Map<String, Map> headers = JSONPath.get(message, "$.headers.properties");
-            for (String header : headers.keySet()) {
-                String location = JSONPath.get(headers.get(header), "$." + generator.runtimeHeadersProperty);
-                if(location != null) {
-                    runtimeHeaders.add("\"" + header + "\"");
-                    runtimeHeaders.add("\"" + StringEscapeUtils.escapeJava(location) + "\"");
-                }
-            }
-            return runtimeHeaders.stream().collect(Collectors.joining(", "));
-        });
+        handlebarsEngine.getHandlebars().registerHelper("hasRuntimeHeaders", this::hasRuntimeHeaders);
+        handlebarsEngine.getHandlebars().registerHelper("runtimeHeadersMap", this::runtimeHeadersMap);
+        handlebarsEngine.getHandlebars().registerHelper("canGenerateKafkaKeySetter", this::canGenerateKafkaKeySetter);
+        handlebarsEngine.getHandlebars().registerHelper("hasStringKafkaKeyExpression", this::hasStringKafkaKeyExpression);
 
         handlebarsEngine.getHandlebars().registerHelper("propertyType", (context, options) -> {
             Map property = (Map) context;

@@ -55,12 +55,9 @@ public class {{producerClassName serviceName operationRoleType}} implements {{pr
      */
     public boolean {{operation.operationId}}{{methodSuffix message operation producer=true}}({{message.x--javaType}} payload, {{message.x--javaTypeSimpleName}}Headers headers) {
         log.debug("Sending message (via applicationEventPublisher) to scs binding: {}", {{operation.operationId}}BindingName);
-        {{~#if (hasRuntimeHeaders message)}}
-        headers = headers != null ? headers : new {{message.x--javaTypeSimpleName}}Headers();
-        processRuntimeHeaders(payload, headers, {{message.x--javaTypeSimpleName}}Headers._runtimeheaders);
-        {{~/if}}
-        headers.put("spring.cloud.stream.sendto.destination", {{operation.operationId}}BindingName);
-        Message message = MessageBuilder.createMessage({{#if (hasEnterpriseEnvelope operation)}}wrap(wrapNullPayload(payload)){{else}}wrapNullPayload(payload){{/if}}, new MessageHeaders(headers));
+{{> (partial "../../partials/prepare-headers")}}
+        _headers.put("spring.cloud.stream.sendto.destination", {{operation.operationId}}BindingName);
+        Message message = MessageBuilder.createMessage({{#if (hasEnterpriseEnvelope operation)}}wrap(wrapNullPayload(payload)){{else}}wrapNullPayload(payload){{/if}}, new MessageHeaders(_headers));
         applicationEventPublisher.publishEvent(message);
         return true;
     }
