@@ -68,7 +68,7 @@ io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,Even
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogModel,32,247,10,18,3,44,12,19,4,13
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterGenerator.ImportModel,31,353,11,31,2,53,14,22,3,9
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterGenerator,44,1143,15,95,9,200,15,78,0,38
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogZdlProcessor,213,866,53,84,34,168,48,47,2,23
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogZdlProcessor,213,888,55,90,34,172,50,49,2,23
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogZflProcessor.CatalogResource,0,28,0,0,0,2,0,2,0,2
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogOpenApiProcessor,47,770,27,75,8,141,28,45,2,20
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogZflProcessor.FlowProjection,0,9,0,0,0,1,0,1,0,1

@@ -13,5 +13,5 @@ io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,
 io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,BackendApplicationMultiModuleProjectTemplates,0,491,0,0,0,39,0,1,0,1
 io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,BackendApplicationDefaultGenerator,0,82,0,2,0,19,0,5,0,4
 io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,BackendApplicationDefaultPlugin,0,38,0,0,0,4,0,2,0,2
-io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,BackendApplicationAsyncApiAdaptersGenerator,95,1249,38,66,15,245,38,46,2,30
+io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,BackendApplicationAsyncApiAdaptersGenerator,105,1276,39,67,16,249,40,49,3,33
 io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,BackendApplicationProjectTemplates,9,928,10,44,2,96,9,36,0,18
