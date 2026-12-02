@@ -190,6 +190,11 @@
                 <configuration>
                     <publishingServerId>central</publishingServerId>
                     <autoPublish>false</autoPublish>
+                    <!-- Central's monthly file limit: md5 + sha1 only (no sha256/sha512), and e2e is a test module -->
+                    <checksums>required</checksums>
+                    <excludeArtifacts>
+                        <excludeArtifact>e2e</excludeArtifact>
+                    </excludeArtifacts>
                     <!--                    <tokenAuth>true</tokenAuth>-->
                 </configuration>
             </plugin>
