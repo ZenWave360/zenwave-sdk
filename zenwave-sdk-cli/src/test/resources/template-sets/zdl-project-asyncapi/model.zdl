@@ -1,0 +1,28 @@
+apis {
+    asyncapi(provider) CustomerAPI {
+        uri "classpath:io/zenwave360/sdk/resources/asyncapi/v3/customer-address.yml"
+    }
+    asyncapi(client) CustomerEventsAPI {
+        uri "classpath:io/zenwave360/sdk/resources/asyncapi/v3/customer-address.yml"
+        apiId "events"
+    }
+}
+
+input CustomerInput {
+    username String required
+    email String required
+}
+
+@aggregate
+entity Customer {
+    username String required
+    email String required
+}
+
+service CustomerService for (Customer) {
+    @asyncapi({api: CustomerAPI, operationId: "doCreateCustomer"})
+    createCustomer(CustomerInput)
+
+    @asyncapi({api: CustomerEventsAPI, operationId: "onCreateCustomerCustomerEvent"})
+    onCustomerEvent(id, CustomerInput)
+}

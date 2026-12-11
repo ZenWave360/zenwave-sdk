@@ -1,0 +1,31 @@
+name: zdl-project
+description: Example ZdlProjectPlugin set generating a small TypeScript project (tests, documentation example)
+partials: partials/
+options:
+  packageName: { type: string, default: "@acme/customers", description: "npm package name" }
+generators:
+  zdl-project:
+    plugin: io.zenwave360.sdk.plugins.ZdlProjectPlugin
+    types:
+      String: string
+      Integer: number
+      Long: number
+      BigDecimal: number
+      Boolean: boolean
+      Instant: Date
+      array: "Array<{{type}}>"
+    templates:
+      # raw: copied verbatim, no handlebars
+      - { slot: single, template: files/gitignore.txt, target: ".gitignore", raw: true }
+      - { slot: single, template: templates/package.json.hbs, target: package.json }
+      # ZDL slots
+      - { slot: entity, template: templates/entity.ts.hbs, target: "src/domain/{{entity.name}}.ts" }
+      - { slot: enum, template: templates/enum.ts.hbs, target: "src/domain/{{enum.name}}.ts" }
+      - { slot: input, template: templates/dto.ts.hbs, target: "src/dtos/{{entity.name}}.ts" }
+      - { slot: output, template: templates/dto.ts.hbs, target: "src/dtos/{{entity.name}}.ts" }
+      - { slot: service, template: templates/service.ts.hbs, target: "src/services/{{service.name}}.ts" }
+      # OpenAPI slots: only for openapi(provider) apis
+      - { slot: openApiByService, template: templates/routes.ts.hbs, target: "src/web/{{groupName}}Routes.ts" }
+      - { slot: openApiBySchema, template: templates/schema.ts.hbs, target: "src/web/schemas/{{schemaName}}.ts", when: "{{zdlType}}" }
+      # AsyncAPI slots: consumed channels
+      - { slot: asyncApiAdapterByChannel, template: templates/consumer.ts.hbs, target: "src/adapters/{{apiId}}/{{consumerServiceName}}.ts" }

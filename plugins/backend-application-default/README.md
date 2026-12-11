@@ -52,6 +52,17 @@ Visit https://www.zenwave360.io/docs/zenwave-sdk/backend-application for complet
 | `skipFormatting`                  | Skip java sources output formatting                                                                                                                                  | boolean          | false                   |                                                                                                                                                            |
 | `haltOnFailFormatting`            | Halt on formatting errors                                                                                                                                            | boolean          | true                    |                                                                                                                                                            |
 
+## Template sets (custom templates without Java)
+
+Customize generated files with a template set: a folder, `.zip`, classpath directory or `https://` URL containing a `zenwave-templates.yml` manifest and `.hbs` files. No Java class needed.
+
+```bash
+jbang zw -p BackendApplicationDefaultPlugin zdlFile=model.zdl templates=./my-set
+jbang zw -p BackendApplicationDefaultPlugin zdlFile=model.zdl templates='./my-set#backend-quarkus'
+```
+
+Full reference (manifest, slots, resolution order, remote sets, `TemplateSetCheck`) in [TEMPLATE-SETS.md](TEMPLATE-SETS.md).
+
 ## jMolecules Annotations
 
 Set `useJMolecules true` to annotate generated code with [jMolecules](https://jmolecules.org) DDD and

@@ -5,12 +5,16 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import io.zenwave360.sdk.parsers.Model;
 import io.zenwave360.sdk.utils.JSONPath;
 import io.zenwave360.jsonrefparser.$Ref;
 
 public class OpenApiProcessor extends AbstractBaseProcessor implements Processor {
+
+    /** Path item keys that are operations; any other key (summary, description, parameters, servers...) is not. */
+    public static final Set<String> HTTP_METHODS = Set.of("get", "put", "post", "delete", "options", "head", "patch", "trace");
 
     @Override
     public Map<String, Object> process(Map<String, Object> contextModel) {
@@ -22,25 +26,34 @@ public class OpenApiProcessor extends AbstractBaseProcessor implements Processor
             }
         });
 
-        List<Map<String, Object>> parametersParents = JSONPath.get(apiModel, "$.paths[*][?(@.parameters)]", Collections.emptyList());
-        for (Map<String, Object> parametersParent : parametersParents) {
-            List<Map<String, Object>> parameters = (List<Map<String, Object>>) parametersParent.remove("parameters");
-            for (Object pathItemEntry : parametersParent.values()) {
-                addParentParametersToOperation((Map<String, Object>) pathItemEntry, parameters);
+        // Only HTTP-method keys of a path item are operations: `summary`/`description` (strings), shared `parameters`
+        // (list), `servers` and `$ref` are not. Shared parameters are appended to each operation of the path item.
+        List<Map<String, Object>> operations = new ArrayList<>();
+        Map<String, Object> paths = JSONPath.get(apiModel, "$.paths", Collections.emptyMap());
+        for (Map.Entry<String, Object> path : paths.entrySet()) {
+            if (!(path.getValue() instanceof Map<?, ?> pathItemMap)) {
+                continue;
+            }
+            Map<String, Object> pathItem = (Map<String, Object>) pathItemMap;
+            List<Map<String, Object>> parentParameters = pathItem.get("parameters") instanceof List<?> list
+                    ? (List<Map<String, Object>>) pathItem.remove("parameters")
+                    : null;
+            for (Map.Entry<String, Object> entry : pathItem.entrySet()) {
+                if (!HTTP_METHODS.contains(entry.getKey()) || !(entry.getValue() instanceof Map<?, ?> operationMap)) {
+                    continue;
+                }
+                Map<String, Object> operation = (Map<String, Object>) operationMap;
+                addParentParametersToOperation(operation, parentParameters);
+                addPathNameToOperation(operation, path.getKey());
+                addHttpVerbToOperation(operation, entry.getKey());
+                addNormalizedTagName(operation);
+                addOperationIdVariants(operation);
+                if (operation.get("operationId") != null) {
+                    operations.add(operation);
+                }
             }
         }
 
-        Map<String, Map<String, Map<String, Object>>> paths = JSONPath.get(apiModel, "$.paths", Collections.emptyMap());
-        for (Map.Entry<String, Map<String, Map<String, Object>>> path : paths.entrySet()) {
-            for (Map.Entry<String, Map<String, Object>> pathItem : path.getValue().entrySet()) {
-                addPathNameToOperation(pathItem.getValue(), path.getKey());
-                addHttpVerbToOperation(pathItem.getValue(), pathItem.getKey());
-                addNormalizedTagName(pathItem.getValue());
-                addOperationIdVariants(pathItem.getValue());
-            }
-        }
-
-        List<Map<String, Object>> operations = JSONPath.get(apiModel, "$.paths[*][*][?(@.operationId)]");
         for (Map<String, Object> operation : operations) {
             prepareOperationRequestInfo(apiModel, operation);
             simplifyOperationResponseInfo(apiModel, operation);
@@ -51,7 +64,7 @@ public class OpenApiProcessor extends AbstractBaseProcessor implements Processor
             entry.getValue().put("x--schema-name", entry.getKey());
         }
 
-        List<Map<String, Map>> properties = JSONPath.get(apiModel, "$.components.schemas..[?(@.properties)].properties");
+        List<Map<String, Map>> properties = JSONPath.get(apiModel, "$.components.schemas..[?(@.properties)].properties", Collections.emptyList());
         for (Map<String, Map> property : properties) {
             for (Map.Entry<String, Map> entry : property.entrySet()) {
                 if(entry.getValue() instanceof Map) {

@@ -4,13 +4,36 @@ import com.github.jknack.handlebars.Options;
 import io.zenwave360.sdk.TestUtils;
 import io.zenwave360.sdk.parsers.Model;
 import io.zenwave360.sdk.templating.CustomHandlebarsHelpers;
+import io.zenwave360.sdk.templating.HandlebarsEngine;
 import io.zenwave360.sdk.utils.JSONPath;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 public class CustomHandlebarsHelpersTest {
+
+    @Test
+    void notUsesTheSameTruthinessAsIsFalsy() throws Exception {
+        var engine = new HandlebarsEngine();
+        var model = new java.util.HashMap<String, Object>();
+        model.put("present", "Customer");
+        model.put("empty", "  ");
+        model.put("trueBoolean", true);
+        model.put("falseBoolean", false);
+        model.put("trueString", "true");
+        model.put("falseString", "false");
+        model.put("number", 42);
+        for (var entry : Map.of("present", false, "empty", true, "missing", true,
+                "trueBoolean", false, "falseBoolean", true, "trueString", false,
+                "falseString", true, "number", false).entrySet()) {
+            assertEquals(entry.getValue().toString(), engine.processInline("{{not " + entry.getKey() + "}}", model), entry.getKey());
+            assertEquals(engine.processInline("{{isFalsy " + entry.getKey() + "}}", model),
+                    engine.processInline("{{not " + entry.getKey() + "}}", model), entry.getKey());
+        }
+    }
 
     @Test
     void populatePropertyTest() throws Exception {

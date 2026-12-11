@@ -1,0 +1,5 @@
+export interface {{service.name}} {
+{{~#each service.methods}}
+  {{name}}({{#if paramId}}id: string{{/if}}{{#if parameter}}input: {{parameter}}{{/if}}): Promise<{{#if returnType}}{{mapType returnType}}{{else}}void{{/if}}>;
+{{~/each}}
+}

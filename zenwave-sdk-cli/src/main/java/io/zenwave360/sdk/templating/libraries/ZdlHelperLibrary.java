@@ -1,0 +1,98 @@
+package io.zenwave360.sdk.templating.libraries;
+
+import static io.zenwave360.sdk.templating.libraries.HelperFunction.of;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import io.zenwave360.sdk.utils.JSONPath;
+import io.zenwave360.sdk.zdl.utils.ZDLFindUtils;
+import io.zenwave360.sdk.zdl.utils.ZDLHttpUtils;
+import io.zenwave360.sdk.zdl.utils.ZDLListenerUtils;
+
+/**
+ * {@code zdl}: language neutral queries on the ZDL model (curated from {@code ZDLFindUtils}, {@code ZDLHttpUtils},
+ * {@code ZDLListenerUtils}) plus {@code jsonPath}. The model ({@code zdl}) is always the last required parameter.
+ */
+public class ZdlHelperLibrary implements HelperLibrary {
+
+    private static final List<HelperFunction> FUNCTIONS = List.of(
+            of("jsonPath", "object, path, default?", "Object",
+                    "JSONPath query on any model value; `default` when the result is null (and the object is not null).",
+                    a -> a.size() > 2 ? JSONPath.get(a.get(0), a.string(1), a.get(2)) : JSONPath.get(a.get(0), a.string(1))),
+            of("naturalIdFields", "entity", "List<Map>", "Fields of the entity marked `@naturalId`.",
+                    a -> ZDLFindUtils.naturalIdFields(a.map(0))),
+            of("methodEntity", "method, zdl", "Map", "Entity returned by the method when its service has a single aggregate and the method returns it; else null.",
+                    a -> ZDLFindUtils.methodEntity(a.map(0), a.map(1))),
+            of("methodEvents", "method", "List<String>", "Event names of the method `withEvents`, flattened (alternatives `[A B]` included).",
+                    a -> ZDLFindUtils.methodEventsFlatList(a.map(0))),
+            of("methodsWithEvents", "zdl", "List<Map>", "Service methods that declare `withEvents`.",
+                    a -> ZDLFindUtils.methodsWithEvents(a.map(0))),
+            of("aggregateEvents", "aggregate", "List<String>", "Event names of all commands of an aggregate (no duplicates).",
+                    a -> ZDLFindUtils.aggregateEvents(a.map(0))),
+            of("findAggregateCommandsForMethod", "method, zdl", "List<Map>",
+                    "Aggregate command a service method delegates to, as a one element list: `[{aggregate, entity, command, crudMethod}]` (null values when not found).",
+                    a -> ZDLFindUtils.findAggregateCommandsForMethod(a.map(1), a.map(0))),
+            of("isAggregateRoot", "entityName, zdl", "boolean", "True if the entity is the root of an aggregate.",
+                    a -> ZDLFindUtils.isAggregateRoot(a.map(1), a.string(0))),
+            of("isMethodPaginated", "method", "boolean", "True if the method has `@paginated`.",
+                    a -> ZDLFindUtils.isMethodPaginated(a.map(0))),
+            of("methodOptionOccurrences", "method, optionName", "List<Object>",
+                    "Values of every occurrence of a method option (`@listener` may appear several times).",
+                    a -> ZDLFindUtils.methodOptionOccurrences(a.map(0), a.string(1))),
+            of("findServiceName", "entityName, zdl", "String", "Name of the service exposing the entity (`for (Entity)`), or null.",
+                    a -> ZDLFindUtils.findServiceName(a.string(0), a.map(1))),
+            of("findServiceMethod", "operationId, zdl", "Map", "Service method by name or `operationId` option, or null.",
+                    a -> ZDLFindUtils.findServiceMethod(a.string(0), a.map(1))),
+            of("findDependentEntities", "entityName, zdl", "List<String>", "The entity name followed by the entities/enums referenced by its fields and relationships.",
+                    a -> ZDLFindUtils.findDependentEntities(a.map(1), a.string(0))),
+            of("paginatedEntities", "zdl", "List<String>", "Entities returned by `@paginated` methods.",
+                    a -> ZDLFindUtils.findAllPaginatedEntities(a.map(0))),
+            of("entitiesReturnedAsList", "zdl", "List<String>", "Entities returned as arrays by service methods.",
+                    a -> ZDLFindUtils.findAllEntitiesReturnedAsList(a.map(0))),
+            of("httpOption", "method", "Map", "HTTP option of a method: `{httpMethod, httpOptions: {path, params, ...}}` (from `@get`, `@post`, `@put`, `@patch`, `@delete`), or null.",
+                    a -> ZDLHttpUtils.getHttpOption(a.map(0))),
+            of("httpPath", "method", "String", "Path of the method HTTP option (`\"\"` if none).",
+                    a -> ZDLHttpUtils.getPathFromMethod(a.map(0))),
+            of("pathParams", "method", "List<String>", "Names of the `{params}` of the method HTTP path.",
+                    a -> ZDLHttpUtils.getPathParamsFromMethod(a.map(0))),
+            of("queryParams", "method, zdl", "List<Map>",
+                    "Query params of a method (`params` of its HTTP option, plus parameter entity fields for GET/file upload): `[{name, type, format, description, isArray}]`.",
+                    a -> ZDLHttpUtils.getQueryParamsAsObject(a.map(0), a.map(1))),
+            of("requestBodyType", "method, zdl", "String", "Request body type of a method (the inner type for `@inline` inputs), or null.",
+                    a -> ZDLHttpUtils.getRequestBodyType(a.map(0), a.map(1))),
+            of("httpMethodParameters", "operation, modelNamePrefix?, modelNameSuffix?", "List<Map>",
+                    "Java parameters of an OpenAPI operation (path/query/header params sorted required first, multipart properties, then the request body): `[{type, name}]`.",
+                    a -> pairs(ZDLHttpUtils.methodParameters(a.map(0), a.string(1, ""), a.string(2, "")))),
+            of("listenerGroups", "zdl, options?", "List<Map>",
+                    "Service methods with `@listener`, grouped by consumed channel (as the SDK listener generators see them).",
+                    a -> ZDLListenerUtils.listenerGroups(a.map(0), a.size() > 1 && a.get(1) != null ? a.map(1) : Map.of())));
+
+    @Override
+    public String id() {
+        return "zdl";
+    }
+
+    @Override
+    public String description() {
+        return "ZDL model queries (find, HTTP, listeners) and jsonPath";
+    }
+
+    @Override
+    public List<HelperFunction> functions() {
+        return FUNCTIONS;
+    }
+
+    private static List<Map<String, Object>> pairs(List<? extends org.apache.commons.lang3.tuple.Pair<String, String>> pairs) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (var pair : pairs) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("type", pair.getLeft());
+            item.put("name", pair.getRight());
+            result.add(item);
+        }
+        return result;
+    }
+}

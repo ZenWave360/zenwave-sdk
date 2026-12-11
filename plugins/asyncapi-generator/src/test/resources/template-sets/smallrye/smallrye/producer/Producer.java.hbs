@@ -1,0 +1,10 @@
+package {{#if producerImplementationPackage}}{{producerImplementationPackage}}{{else}}{{producerApiPackage}}{{/if}};
+
+/** SmallRye producer for {{serviceName}}. */
+@jakarta.enterprise.context.ApplicationScoped
+public class {{producerClassName serviceName operationRoleType}} implements {{producerApiPackage}}.{{producerInterfaceName serviceName operationRoleType}} {
+    {{#each operations as |operation|}}
+    // smallrye-producer {{operation.operationId}}
+    {{/each}}
+public static final String STYLE="{{style}}";
+}

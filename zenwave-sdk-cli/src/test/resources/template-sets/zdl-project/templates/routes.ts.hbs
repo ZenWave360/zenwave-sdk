@@ -1,0 +1,4 @@
+// {{openapi.info.title}} -> {{groupName}}
+{{~#each operations}}
+router.{{httpMethod}}("{{this.path}}", {{operationId}}); // {{#if matched}}zdl: {{zdlService.name}}.{{zdlMethod.name}}{{else}}not in zdl{{/if}}
+{{~/each}}

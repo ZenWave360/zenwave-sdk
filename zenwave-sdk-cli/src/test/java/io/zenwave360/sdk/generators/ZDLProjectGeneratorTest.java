@@ -69,5 +69,48 @@ public class ZDLProjectGeneratorTest {
         Assertions.assertEquals(23, outputList.getAllTemplateOutputs().size());
     }
 
-
+    @Test
+    void testEnumSlotAggregates() throws IOException {
+        var zdl = """
+                aggregate OrderAggregate(Order) {
+                    createOrder(Order)
+                }
+                entity Order {
+                    status Status
+                    lines OrderLine[]
+                }
+                entity OrderLine {
+                    kind Kind
+                    status Status
+                }
+                entity Other {
+                    kind Kind
+                }
+                enum Status { A, B }
+                enum Kind { X, Y }
+                enum Unused { Z }
+                """;
+        var parsed = new ZDLParser().withContent(zdl).parse();
+        var model = new ZDLProcessor().process(parsed);
+        var captured = new java.util.LinkedHashMap<String, java.util.List<String>>();
+        var generator = new ZDLProjectGenerator() {
+            {
+                templates = new ProjectTemplates() {
+                    {
+                        this.enumTemplates.add(new TemplateInput("{{enum.name}}", ""));
+                    }
+                };
+            }
+        };
+        var files = generator.generateProjectFiles(model);
+        for (var output : files.getAllTemplateOutputs()) {
+            Map<String, Object> ctx = output.getContext();
+            var en = (Map<String, Object>) ctx.get("enum");
+            var owners = ((java.util.List<Map<String, Object>>) ctx.get("aggregates")).stream().map(e -> (String) e.get("name")).toList();
+            captured.put((String) en.get("name"), owners);
+        }
+        Assertions.assertEquals(java.util.List.of("Order", "OrderLine"), captured.get("Status"));
+        Assertions.assertEquals(java.util.List.of("Order", "OrderLine", "Other"), captured.get("Kind"));
+        Assertions.assertEquals(java.util.List.of(), captured.get("Unused"));
+    }
 }

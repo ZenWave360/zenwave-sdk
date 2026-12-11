@@ -1,0 +1,20 @@
+name: zdl-project-min
+description: minimal ZdlProjectPlugin set (tests)
+generators:
+  zdl-project:
+    options:
+      prefix: { type: string, default: p }
+    templates:
+      - { slot: entity, template: templates/entity.txt, target: "entities/{{entity.name}}.txt" }
+      - { slot: service, template: templates/service.txt, target: "services/{{service.name}}.txt" }
+      - { slot: input, template: templates/input.txt, target: "inputs/{{entity.name}}.txt" }
+      - { slot: output, template: templates/output.txt, target: "outputs/{{entity.name}}.txt" }
+      - { slot: enum, template: templates/enum.txt, target: "enums/{{enum.name}}.txt" }
+  other-plugin:
+    plugin: io.zenwave360.sdk.templating.sets.MainGeneratorTemplateSetTest$SetTestPlugin
+    extends: io.zenwave360.sdk.zdl.ZdlProjectTemplates
+    templates:
+      - { slot: openApiByOperation, template: templates/entity.txt, target: "ops/{{entity.name}}.txt" }
+  openapi-ok:
+    templates:
+      - { slot: openApiByOperation, template: templates/entity.txt, target: "ops/{{entity.name}}.txt" }

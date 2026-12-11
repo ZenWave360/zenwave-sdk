@@ -16,7 +16,8 @@ public class TemplateStdoutWriter implements TemplateWriter {
     public void write(List<TemplateOutput> templateOutputList) {
         templateOutputList.stream()
                 .peek(t -> log.debug("Writting template to file: {}", t.getTargetFile()))
-                .forEach(t -> write(t.getTargetFile(), t.getContent()));
+                .forEach(t -> write(t.getTargetFile(), t.isRaw() && !TemplateOutput.isText(t.getBytes())
+                        ? "(binary content, " + t.getBytes().length + " bytes)" : t.getContent()));
     }
 
     protected void write(String file, String contents) {

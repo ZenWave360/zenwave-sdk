@@ -10,9 +10,15 @@ import io.zenwave360.sdk.plugins.templates.AsyncAPIHandlebarsHelpers;
 import io.zenwave360.sdk.plugins.templates.SpringKafkaTemplates;
 import io.zenwave360.sdk.templating.HandlebarsEngine;
 import io.zenwave360.sdk.templating.TemplateOutput;
+import io.zenwave360.sdk.templating.sets.AsyncapiTemplatesKind;
+import io.zenwave360.sdk.templating.sets.TemplateSet;
+import io.zenwave360.sdk.templating.sets.TemplateSetAware;
+import io.zenwave360.sdk.templating.sets.TemplatesKind;
 import io.zenwave360.sdk.utils.JSONPath;
 import io.zenwave360.sdk.zdl.GeneratedProjectFiles;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.lang3.StringEscapeUtils;
+import org.apache.commons.lang3.reflect.FieldUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,7 +32,12 @@ import java.util.stream.Collectors;
 
 import static io.zenwave360.sdk.templating.OutputFormatType.JAVA;
 
-public class AsyncAPIGenerator extends AbstractAsyncapiGenerator {
+public class AsyncAPIGenerator extends AbstractAsyncapiGenerator implements TemplateSetAware<AbstractAsyncapiGenerator.Templates> {
+
+    /** Base templates folder of the built-in templates and of template sets without {@code extends}. */
+    public static final String TEMPLATES_FOLDER = "io/zenwave360/sdk/plugins/AsyncAPIGenerator";
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private Logger log = LoggerFactory.getLogger(getClass());
     private final Set<Map<String, Object>> warnedKafkaKeys = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -83,8 +94,36 @@ public class AsyncAPIGenerator extends AbstractAsyncapiGenerator {
     @DocumentedOption(description = "Annotation class to mark generated code (e.g. `org.springframework.aot.generate.Generated`). When retained at runtime, this prevents code coverage tools like Jacoco from including generated classes in coverage reports.")
     public String generatedAnnotationClass;
 
-    @DocumentedOption(description = "Templates to use for code generation.", values = {"SpringCloudStream", "SpringKafka", "FQ Class Name"})
+    @DocumentedOption(description = "Templates to use for code generation: SpringCloudStream, SpringKafka, a FQ class name, or a template set (folder, .zip, classpath:, https://, optional #section).", values = {"SpringCloudStream", "SpringKafka", "FQ Class Name", "Template Set"})
     public String templates = "SpringCloudStream";
+
+    private TemplateSet templateSet;
+
+    @Override
+    public boolean isBuiltInTemplates(String value) {
+        return "SpringCloudStream".equals(value) || "SpringKafka".equals(value);
+    }
+    private Templates templateSetTemplates;
+
+    @Override
+    public TemplatesKind<Templates> templatesKind() {
+        return new AsyncapiTemplatesKind(TEMPLATES_FOLDER);
+    }
+
+    /**
+     * Templates built from a template set ({@code templates} option is a set reference): used by {@link #configureTemplates()}
+     * instead of the built-in/class-name templates. Registers {@link AsyncAPIHandlebarsHelpers} unless the set base already
+     * did (bases constructed with this generator, e.g. {@code SpringKafkaTemplates}).
+     */
+    @Override
+    public void useTemplateSet(TemplateSet templateSet, Templates templates) {
+        this.templateSet = templateSet;
+        this.templateSetTemplates = templates;
+        HandlebarsEngine handlebarsEngine = (HandlebarsEngine) getTemplateEngine();
+        if (handlebarsEngine.getHandlebars().helper("producerInterfaceName") == null) {
+            handlebarsEngine.registerHelpers(new AsyncAPIHandlebarsHelpers(this));
+        }
+    }
 
     @Override
     public GeneratedProjectFiles generate(Map<String, Object> contextModel) {
@@ -112,6 +151,9 @@ public class AsyncAPIGenerator extends AbstractAsyncapiGenerator {
     }
 
     protected Templates configureTemplates() {
+        if (templateSetTemplates != null) {
+            return configureTemplateSetTemplates();
+        }
         Templates templatesObject = null;
         if("SpringCloudStream".equals(templates)) {
             templatesObject = new SpringCloudStreamTemplates(this);
@@ -133,6 +175,26 @@ public class AsyncAPIGenerator extends AbstractAsyncapiGenerator {
         try {
             MainGenerator.applyConfiguration(0, templatesObject, configuration);
             return templatesObject;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * Options are bound to the set-built templates as to class-name templates; then the set's declared options with a
+     * templates field get their resolved value again (user value coerced to the declared type, else the set default), so
+     * set defaults are not lost and user values win.
+     */
+    private Templates configureTemplateSetTemplates() {
+        try {
+            MainGenerator.applyConfiguration(0, templateSetTemplates, configuration);
+            for (Map.Entry<String, Object> option : templateSet.getOptionValues().entrySet()) {
+                var field = FieldUtils.getField(templateSetTemplates.getClass(), option.getKey(), true);
+                if (field != null && !java.lang.reflect.Modifier.isStatic(field.getModifiers()) && !java.lang.reflect.Modifier.isFinal(field.getModifiers())) {
+                    FieldUtils.writeField(field, templateSetTemplates, MAPPER.convertValue(option.getValue(), field.getType()), true);
+                }
+            }
+            return templateSetTemplates;
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

@@ -1,0 +1,42 @@
+name: asyncapi-set
+description: AbstractAsyncapiGenerator.Templates kind (MainGenerator / TemplateSetAware tests)
+options:
+  greeting: { type: string, default: hello }
+generators:
+  asyncapi-set-test:
+    extends: SampleAsyncapiTemplates
+    options:
+      style: { type: enum, values: [imperative, reactive], default: reactive }
+      producerSuffix: { type: string, default: Impl }
+    remove: [ "common/Removed.md" ]
+    templates:
+      - slot: producerByService
+        template: producer/Producer.java
+        target: "src/main/java/{{serviceName}}Producer.java"
+      - slot: common
+        template: templates/Readme.md.hbs
+        target: README.md
+  empty-base:
+    plugin: io.zenwave360.sdk.templating.sets.AsyncapiTemplateSetTest$AsyncapiSetTestPlugin
+    templates:
+      - slot: common
+        template: shared/Common.md
+        target: COMMON.md
+      - slot: consumerByChannel
+        template: templates/Readme.md.hbs
+        target: "{{channelName}}.md"
+        when: "{{#if channelName}}true{{/if}}"
+  fq-extends:
+    extends: io.zenwave360.sdk.plugins.templates.SampleAsyncapiTemplates
+    templates: []
+  zdl-section:
+    plugin: io.zenwave360.sdk.plugins.ZdlProjectPlugin
+    templates: []
+  wrong-extends:
+    extends: io.zenwave360.sdk.zdl.ProjectTemplates
+    templates: []
+  bad-slot:
+    templates:
+      - slot: entity
+        template: templates/Readme.md.hbs
+        target: X.md

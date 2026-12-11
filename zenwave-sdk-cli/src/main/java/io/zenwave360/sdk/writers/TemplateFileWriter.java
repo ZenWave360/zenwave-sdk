@@ -39,11 +39,34 @@ public class TemplateFileWriter implements TemplateWriter {
     @Override
     public void write(List<TemplateOutput> templateOutputList) {
         templateOutputList
-                .forEach(t -> writeToFile(t.getTargetFile(), t.getContent(), !forceOverwrite && t.isSkipOverwrite()));
+                .forEach(t -> {
+                    if (t.isRaw()) {
+                        writeBytesToFile(t.getTargetFile(), t.getBytes(), !forceOverwrite && t.isSkipOverwrite());
+                    } else {
+                        writeToFile(t.getTargetFile(), t.getContent(), !forceOverwrite && t.isSkipOverwrite());
+                    }
+                });
     }
 
     protected File getFile(String fileName) {
         return targetFolder != null ? new File(targetFolder, fileName) : new File(fileName);
+    }
+
+    /** Writes {@code bytes} verbatim (raw template outputs). */
+    protected void writeBytesToFile(String fileName, byte[] bytes, boolean skipOverwrite) {
+        log.trace("Writing raw template output to file: {}", fileName);
+        File file = getFile(fileName);
+        try {
+            file.getParentFile().mkdirs();
+            if (skipOverwrite && Files.exists(file.toPath())) {
+                log.warn("Skipping overwriting file: {}", fileName);
+                return;
+            }
+            log.info("Writing raw template with targetFile: {}", fileName);
+            Files.write(file.toPath(), bytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     protected void writeToFile(String fileName, String contents, boolean skipOverwrite) {

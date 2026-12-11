@@ -1,0 +1,7 @@
+name: include-cp
+include:
+  - ../shared-templates
+generators:
+  g:
+    templates:
+      - { slot: single, template: hello, target: "out/hello.txt" }

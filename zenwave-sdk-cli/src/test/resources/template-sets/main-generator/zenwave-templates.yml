@@ -1,0 +1,20 @@
+name: main-generator
+description: template set selected with the 'templates' option (MainGenerator tests)
+options:
+  greeting: { type: string, default: hello }
+generators:
+  set-test:
+    extends: io.zenwave360.sdk.templating.sets.SampleProjectTemplates
+    options:
+      idType: { type: enum, values: [Long, UUID], default: Long }
+    remove: [ "src/main/java/mongodb/Mapper.java.hbs" ]
+    templates:
+      - slot: single
+        template: templates/Readme.md.hbs
+        target: "README-{{idType}}.md"
+  other-section:
+    extends: io.zenwave360.sdk.templating.sets.SampleProjectTemplates
+    templates:
+      - slot: single
+        template: templates/Other.md.hbs
+        target: "OTHER.md"

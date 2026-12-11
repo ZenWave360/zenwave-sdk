@@ -121,4 +121,18 @@ class BackendApplicationKotlinTransitionsWithoutIdTest {
         Assertions.assertTrue(withId.contains("orderAggregate = customerOrderRepository.findOrderAggregateById(id)"), withId);
         Assertions.assertFalse(withId.contains("TODO CUSTOM_REQUIRED"), withId);
     }
+
+    /** `not` helper truthiness: `(not method.parameter)` must be false when the method has an input parameter. */
+    @Test
+    void kotlinLifecycleTransitionWithIdMapsInputOnlyWhenParameterPresent() throws Exception {
+        Path target = generate("classpath:zdl/transitions-without-id-entity.zdl", "io.zenwave360.example.inventory", "not-helper");
+
+        String withInput = function(target, INVENTORY_IMPL, "releaseReservation");
+        Assertions.assertTrue(withInput.contains("inventoryServiceMapper.update(existingStockReservation, input)"), withInput);
+        Assertions.assertTrue(withInput.contains("existingStockReservation.status = ReservationStatus.RELEASED"), withInput);
+
+        String noInput = function(target, INVENTORY_IMPL, "confirmReservation");
+        Assertions.assertFalse(noInput.contains("inventoryServiceMapper.update"), noInput);
+        Assertions.assertTrue(noInput.contains("existingStockReservation.status = ReservationStatus.CONFIRMED"), noInput);
+    }
 }

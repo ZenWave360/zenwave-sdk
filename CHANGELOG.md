@@ -6,6 +6,7 @@ Use this file as an index for finding the changes included in each published ver
 
 ## Releases
 
+- [2.11.0](release-notes/release-notes.v2.11.0.md) - unreleased
 - [2.10.0](release-notes/release-notes.v2.10.0.md) - 2026-12-01
 - [2.9.0](release-notes/release-notes.v2.9.0.md) - 2026-11-23
 - [2.8.1](release-notes/release-notes.v2.8.1.md) - 2026-10-27

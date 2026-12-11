@@ -1,6 +1,5 @@
 package io.zenwave360.sdk;
 
-import static io.zenwave360.sdk.MainGenerator.applyConfiguration;
 import static java.lang.reflect.Modifier.isPublic;
 import static java.lang.reflect.Modifier.isStatic;
 
@@ -65,7 +64,10 @@ public class Help {
             Object plugin;
             try {
                 plugin = newInstance(pluginClass);
-                applyConfiguration(chainIndex++, plugin, configuration);
+                var templateSet = io.zenwave360.sdk.MainGenerator.applyTemplateSetConfiguration(chainIndex++, plugin, configuration);
+                if (templateSet != null) {
+                    templateSet.getSource().close(); // template sets: e.g. zip
+                }
                 pluginList.put(pluginClass, Generator.asConfigurationMap(plugin));
             } catch (Exception e) {
                 throw new RuntimeException(e);

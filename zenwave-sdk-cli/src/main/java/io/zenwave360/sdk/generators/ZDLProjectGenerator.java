@@ -36,6 +36,55 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
         return (Map) contextModel.get(sourceProperty);
     }
 
+    /**
+     * Entities owning an enum: entities with a field (directly) of the enum type, plus aggregate roots
+     * (from {@code zdl.aggregates[*].aggregateRoot}) that transitively reach one of those entities through field types.
+     * Order follows entity declaration order; empty if unused.
+     */
+    protected List<Map<String, Object>> enumOwners(Map<String, Object> apiModel, Map<String, Map<String, Object>> entities, String enumName) {
+        Set<String> owners = new HashSet<>();
+        for (var entity : entities.values()) {
+            if (entityFieldTypes(entity).contains(enumName)) {
+                owners.add((String) entity.get("name"));
+            }
+        }
+        if (!owners.isEmpty()) {
+            Map<String, Map<String, Object>> aggregates = JSONPath.get(apiModel, "$.aggregates", Collections.emptyMap());
+            for (var aggregate : aggregates.values()) {
+                var root = (String) aggregate.get("aggregateRoot");
+                if (root != null && entities.containsKey(root)) {
+                    Set<String> reachable = new HashSet<>();
+                    collectReachable(entities, root, reachable);
+                    if (reachable.stream().anyMatch(owners::contains)) {
+                        owners.add(root);
+                    }
+                }
+            }
+        }
+        return entities.values().stream().filter(e -> owners.contains((String) e.get("name"))).collect(Collectors.toList());
+    }
+
+    private void collectReachable(Map<String, Map<String, Object>> entities, String name, Set<String> visited) {
+        if (!visited.add(name) || !entities.containsKey(name)) {
+            return;
+        }
+        for (String type : entityFieldTypes(entities.get(name))) {
+            collectReachable(entities, type, visited);
+        }
+    }
+
+    private Set<String> entityFieldTypes(Map<String, Object> entity) {
+        Set<String> types = new HashSet<>();
+        Object fields = entity.get("fields");
+        Collection<Object> fieldList = fields instanceof Map<?, ?> m ? (Collection) m.values() : fields instanceof Collection<?> c ? (Collection) c : List.of();
+        for (Object field : fieldList) {
+            if (field instanceof Map<?, ?> f && f.get("type") instanceof String type) {
+                types.add(type);
+            }
+        }
+        return types;
+    }
+
     @Override
     public GeneratedProjectFiles generate(Map<String, Object> contextModel) {
         var generatedProjectFiles = generateProjectFiles(contextModel);
@@ -104,15 +153,15 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
             var isEventEnum = JSONPath.get(enumValue, "$.options.event", false);
             if (isInputEnum) {
                 for (TemplateInput template : templates.inputEnumTemplates) {
-                    generatedProjectFiles.inputEnums.addAll((String) enumValue.get("name"), generateTemplateOutput(contextModel, template, Map.of("enum", enumValue)));
+                    generatedProjectFiles.inputEnums.addAll((String) enumValue.get("name"), generateTemplateOutput(contextModel, template, Map.of("enum", enumValue, "aggregates", enumOwners(apiModel, entities, (String) enumValue.get("name")))));
                 }
             } else if (isEventEnum) {
                 for (TemplateInput template : templates.eventEnumTemplates) {
-                    generatedProjectFiles.eventEnums.addAll((String) enumValue.get("name"), generateTemplateOutput(contextModel, template, Map.of("enum", enumValue)));
+                    generatedProjectFiles.eventEnums.addAll((String) enumValue.get("name"), generateTemplateOutput(contextModel, template, Map.of("enum", enumValue, "aggregates", enumOwners(apiModel, entities, (String) enumValue.get("name")))));
                 }
             } else {
                 for (TemplateInput template : templates.enumTemplates) {
-                    generatedProjectFiles.enums.addAll((String) enumValue.get("name"), generateTemplateOutput(contextModel, template, Map.of("enum", enumValue)));
+                    generatedProjectFiles.enums.addAll((String) enumValue.get("name"), generateTemplateOutput(contextModel, template, Map.of("enum", enumValue, "aggregates", enumOwners(apiModel, entities, (String) enumValue.get("name")))));
                 }
             }
         }
@@ -204,7 +253,7 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
         // @listener groups: one per referenced zdl api, one per service for same-module bindings.
         // Resolved only when the plugin registered listener templates, so other generators never pay
         // the resolution/validation cost.
-        if (templates.shouldGenerateListeners() && !templates.listenersByApiTemplates.isEmpty()) {
+        if (templates.shouldGenerateListeners() && (!templates.listenersByApiTemplates.isEmpty() || !templates.listenerTemplates.isEmpty())) {
             Map<String, Object> listenerOptions = new LinkedHashMap<>(asConfigurationMap());
             // A processed layout here belongs to the consuming module. Keep only the raw CLI layout
             // overrides; the referenced ZDL selects and processes its own ProjectLayout.
@@ -227,6 +276,17 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
                 for (TemplateInput template : templates.listenersByApiTemplates) {
                     generatedProjectFiles.listeners.addAll((String) listenerGroup.get("name"),
                             generateTemplateOutput(contextModel, template, listenerTemplateModel));
+                }
+                // one render per @listener binding (e.g. one handler file per consumed event)
+                if (!templates.listenerTemplates.isEmpty()) {
+                    for (Map<String, Object> binding : (List<Map<String, Object>>) listenerGroup.get("bindings")) {
+                        Map<String, Object> listenerModel = new LinkedHashMap<>(listenerTemplateModel);
+                        listenerModel.put("listener", binding);
+                        for (TemplateInput template : templates.listenerTemplates) {
+                            generatedProjectFiles.listeners.addAll((String) listenerGroup.get("name"),
+                                    generateTemplateOutput(contextModel, template, listenerModel));
+                        }
+                    }
                 }
             }
         }
@@ -255,6 +315,8 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
 
     protected List<TemplateOutput> generateTemplateOutput(Map<String, Object> contextModel, TemplateInput template, Map<String, Object> extModel) {
         Map<String, Object> model = new HashMap<>();
+        // before the configuration map so an explicit option named "generator" keeps its existing meaning
+        model.put("generator", new GeneratorMapView(this));
         model.putAll(asConfigurationMap());
         model.put("context", contextModel);
         model.put(sourceProperty, getZDLModel(contextModel));

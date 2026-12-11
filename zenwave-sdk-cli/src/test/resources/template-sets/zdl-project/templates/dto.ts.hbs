@@ -1,0 +1,5 @@
+export interface {{entity.name}} {
+{{~#each entity.fields}}
+  {{> partials/field}}
+{{~/each}}
+}
