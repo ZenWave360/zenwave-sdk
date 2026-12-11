@@ -135,12 +135,24 @@ public class ProjectLayout {
                     }
                 }
             }
+            layoutAsMap.replaceAll((key, value) -> key.endsWith("Package") && value instanceof String text ? withoutEmptySegments(text) : value);
             ObjectMapper mapper = new ObjectMapper();
             mapper.updateValue(this, layoutAsMap);
 
         } catch (IOException e) {
             throw new RuntimeException("Error processing layout placeholders", e);
         }
+    }
+
+    /**
+     * A resolved package without empty segments: an empty placeholder ({@code core.outbound.{{persistence}}} with no
+     * persistence) would leave {@code core.outbound.}, an {@code outbound//} folder. Unresolved values are kept.
+     */
+    static String withoutEmptySegments(String packageName) {
+        if (packageName.contains("{{")) {
+            return packageName;
+        }
+        return packageName.replaceAll("\\.{2,}", ".").replaceAll("^\\.|\\.$", "");
     }
 
     /**

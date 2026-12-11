@@ -39,6 +39,7 @@ service PaymentService for (Payment) {
     @commitOn(VoidFailed)
     @success(to: VOIDED, returns: Payment, events: PaymentVoided)
     @failure(to: VOID_FAILED, error: VoidFailed, events: PaymentVoidFailed)
+    @failure(error: PaymentNotFound)
     @transition(from: [AUTHORIZED, CAPTURE_FAILED], to: [VOIDED, VOID_FAILED])
     voidPayment(id, VoidPaymentInput) Payment | VoidFailed | PaymentNotFound withEvents [PaymentVoided | PaymentVoidFailed]
 

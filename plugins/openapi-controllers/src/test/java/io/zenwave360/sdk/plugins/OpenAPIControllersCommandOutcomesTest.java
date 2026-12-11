@@ -39,7 +39,7 @@ public class OpenAPIControllersCommandOutcomesTest {
                 "classpath:io/zenwave360/sdk/resources/zdl/payments-command-outcomes.zdl", "io.zenwave360.example.payments", "payments");
         String handler = Files.readString(out.resolve(HANDLER)).replaceAll("\\s+", " ");
         Assertions.assertTrue(handler.contains("import io.zenwave360.example.payments.core.inbound.errors.*;"), handler);
-        Assertions.assertTrue(handler.contains("@RestControllerAdvice public class ErrorsExceptionHandler"), handler);
+        Assertions.assertTrue(handler.contains("@RestControllerAdvice(annotations = RestController.class) public class ErrorsExceptionHandler"), handler);
         Assertions.assertTrue(handler.contains("public ProblemDetail handleVoidFailedException(VoidFailedException e) {"), handler);
         Assertions.assertTrue(handler.contains("return problem(409, \"VoidFailed\", e.getMessage(), e.getError());"), handler);
         Assertions.assertTrue(handler.contains("return problem(404, \"PaymentNotFound\", e.getMessage(), null);"), handler);

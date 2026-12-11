@@ -63,13 +63,13 @@ class TemplateSetHelperLibrariesTest {
         write("set/helpers/top.js", """
                 function upper(s) { return 'top:' + s; }
                 function layer() { return 'top'; }
-                function viaJs(field) { return java.javaType(field); }
-                function instance(n) { return naming.asInstanceName(n); }
+                function viaJs(field) { return helpers.java.javaType(field); }
+                function instance(n) { return helpers.naming.asInstanceName(n); }
                 """);
         write("set/helpers/section.js", """
                 function layer() { return 'section'; }
                 function upper(s) { return 'section:' + s; }
-                java.javaType = function (field) { return 'Js' + field.type + (this && this.name ? '@' + this.name : ''); };
+                helpers.java.javaType = function (field) { return 'Js' + field.type + (this && this.name ? '@' + this.name : ''); };
                 """);
         write("set/a.hbs", """
                 {{upper "x"}} {{layer}} {{java.javaType field}} {{viaJs field}} {{naming.asInstanceName name}} {{instance name}} {{java.fieldType field "P" "S"}}""");
@@ -127,7 +127,7 @@ class TemplateSetHelperLibrariesTest {
         assertNull(engine.getHandlebars().helper("java_javaType"), "dotted names only");
         g2.getSource().close();
 
-        var js = ScriptHelperEngine.load(List.of(new ScriptHelperEngine.Script("t.js", "function has() { return typeof java + '/' + typeof naming; }")),
+        var js = ScriptHelperEngine.load(List.of(new ScriptHelperEngine.Script("t.js", "function has() { return typeof helpers.java + '/' + typeof helpers.naming; }")),
                 List.of(new NamingHelperLibrary()));
         HandlebarsEngine plain = new HandlebarsEngine();
         plain.getHandlebars().registerHelper("has", js.helper("has"));
@@ -159,7 +159,7 @@ class TemplateSetHelperLibrariesTest {
     void thirdPartyLibraryFromServiceLoader() throws IOException {
         assertTrue(HelperLibraries.available().keySet().containsAll(List.of("zdl", "naming", "java", "quarkusTest")), HelperLibraries.available().keySet().toString());
         write("set/t.hbs", "{{quarkusTest.restPath \"/orders\"}} {{q \"/x\"}}");
-        write("set/helpers/q.js", "function q(p) { return quarkusTest.restPath(p); }");
+        write("set/helpers/q.js", "function q(p) { return helpers.quarkusTest.restPath(p); }");
         write("set/zenwave-templates.yml", """
                 name: s
                 generators:
@@ -195,10 +195,10 @@ class TemplateSetHelperLibrariesTest {
         var zdl = zdl("classpath:io/zenwave360/sdk/resources/zdl/customer-address.zdl");
         var naturalIds = zdl("classpath:io/zenwave360/sdk/resources/zdl/natural-ids.zdl");
         var js = ScriptHelperEngine.load(List.of(new ScriptHelperEngine.Script("t.js", """
-                function signature(method) { return java.methodParametersSignature('String', method, this.zdl); }
-                function repo(entity) { return java.naturalIdsRepoMethodSignature(entity); }
-                function idNames(entity) { return zdl.naturalIdFields(entity).map(f => f.name).join(','); }
-                function path(entity) { return zdl.jsonPath(entity, '$.name'); }
+                function signature(method) { return helpers.java.methodParametersSignature('String', method, this.zdl); }
+                function repo(entity) { return helpers.java.naturalIdsRepoMethodSignature(entity); }
+                function idNames(entity) { return helpers.zdl.naturalIdFields(entity).map(f => f.name).join(','); }
+                function path(entity) { return helpers.zdl.jsonPath(entity, '$.name'); }
                 """)), List.of(new ZdlHelperLibrary(), new NamingHelperLibrary(), new JavaHelperLibrary()));
         HandlebarsEngine engine = new HandlebarsEngine();
         js.libraries().forEach(library -> library.functions().forEach(f -> engine.getHandlebars().registerHelper(library.id() + "." + f.name(),
@@ -222,5 +222,55 @@ class TemplateSetHelperLibrariesTest {
         assertEquals(NamingUtils.asInstanceName("CustomerAddress"), engine.processInline("{{naming.asInstanceName 'CustomerAddress'}}", model));
         assertEquals(String.valueOf(ZDLFindUtils.isAggregateRoot(zdl, "Customer")), engine.processInline("{{zdl.isAggregateRoot 'Customer' zdl}}", model));
         assertEquals(ZDLFindUtils.methodEventsFlatList(method).toString(), engine.processInline("{{zdl.methodEvents method}}", model));
+    }
+
+    @Test
+    void librariesLiveUnderHelpersNotAsGlobals() throws IOException {
+        // a parameter named like a library (zdl, the model) does not hide it
+        var js = ScriptHelperEngine.load(List.of(new ScriptHelperEngine.Script("t.js", """
+                function title(zdl) { return helpers.zdl.jsonPath(zdl, '$.title') + '/' + typeof helpers.naming + '/' + typeof naming; }
+                """)), List.of(new ZdlHelperLibrary(), new NamingHelperLibrary()));
+        HandlebarsEngine engine = new HandlebarsEngine();
+        engine.getHandlebars().registerHelper("title", js.helper("title"));
+        assertEquals("Shop/object/undefined", engine.processInline("{{title zdl}}", Map.of("zdl", Map.of("title", "Shop"))));
+    }
+
+    @Test
+    void helpersIsReserved() {
+        var libraries = List.<HelperLibrary>of(new NamingHelperLibrary());
+        var function = ScriptHelperEngine.check(List.of(new ScriptHelperEngine.Script("a.js", "function helpers() { return 1; }")), libraries);
+        assertTrue(function.toString().contains("a.js: function 'helpers' uses the reserved name 'helpers'"), function.toString());
+        var global = ScriptHelperEngine.check(List.of(new ScriptHelperEngine.Script("b.js", "helpers = {};")), libraries);
+        assertTrue(global.toString().contains("b.js: replaces the reserved global 'helpers'"), global.toString());
+        var js = ScriptHelperEngine.load(List.of(), libraries);
+        var e = assertThrows(ScriptHelperEngine.ScriptHelperException.class,
+                () -> js.inlineHelpers(new ScriptHelperEngine.Script("c.hbs", "function helpers() { return 1; }")));
+        assertTrue(e.getMessage().contains("c.hbs: function 'helpers' uses the reserved name 'helpers'"), e.getMessage());
+    }
+
+    @Test
+    void bareLibraryGlobalGetsAHint() {
+        var problems = ScriptHelperEngine.check(List.of(new ScriptHelperEngine.Script("a.js", "var n = naming.plural('order');")),
+                List.of(new NamingHelperLibrary()));
+        assertTrue(problems.toString().contains("naming is not defined (helper libraries are not globals: use helpers.naming.<function>"),
+                problems.toString());
+        var other = ScriptHelperEngine.check(List.of(new ScriptHelperEngine.Script("b.js", "var n = nope.plural('order');")), List.of());
+        assertTrue(other.toString().contains("nope is not defined") && !other.toString().contains("helper libraries"), other.toString());
+    }
+
+    @Test
+    void zdlCommandResultFunctions() throws IOException {
+        var zdl = zdl("classpath:io/zenwave360/sdk/resources/zdl/payments-command-outcomes.zdl");
+        var js = ScriptHelperEngine.load(List.of(new ScriptHelperEngine.Script("t.js", """
+                function handlerNames(zdl) { return helpers.zdl.errorHandlers(zdl).map(e => e.name + ':' + e.status).join(','); }
+                """)), List.of(new ZdlHelperLibrary()));
+        HandlebarsEngine engine = new HandlebarsEngine();
+        js.libraries().forEach(library -> library.functions().forEach(f -> engine.getHandlebars().registerHelper(library.id() + "." + f.name(),
+                js.libraryHelper(library.id(), f.name()))));
+        engine.getHandlebars().registerHelper("handlerNames", js.helper("handlerNames"));
+        Map<String, Object> model = new HashMap<>(Map.of("zdl", zdl, "method", JSONPath.get(zdl, "$.services.PaymentService.methods.voidPayment")));
+        assertEquals("VoidFailed:409,PaymentNotFound:404,NotCancellable:422", engine.processInline("{{handlerNames zdl}}", model));
+        assertEquals("yes", engine.processInline("{{#if (zdl.errorHandlers zdl)}}yes{{/if}}", model));
+        assertEquals("409 false", engine.processInline("{{zdl.errorHttpStatus method 'VoidFailed'}} {{zdl.isBlobReturnType method}}", model));
     }
 }

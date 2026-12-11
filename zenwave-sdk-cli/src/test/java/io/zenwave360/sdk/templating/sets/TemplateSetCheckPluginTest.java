@@ -105,7 +105,7 @@ class TemplateSetCheckPluginTest {
                     extends: io.zenwave360.sdk.templating.sets.SampleProjectTemplates
                     helpers: [ java ]
                 """);
-        Files.writeString(set.resolve("helpers/a.js"), "function upper(s) { return s; }\nnaming.plural = function (n) { return n + 'es'; };");
+        Files.writeString(set.resolve("helpers/a.js"), "function upper(s) { return s; }\nhelpers.naming.plural = function (n) { return n + 'es'; };");
         String output = run(new TemplateSetCheckPlugin().withOption("templates", set + "#set-test"));
         assertTrue(output.contains("helper libraries: naming, java"), output);
         assertTrue(output.contains("warnings (helper overrides):"), output);

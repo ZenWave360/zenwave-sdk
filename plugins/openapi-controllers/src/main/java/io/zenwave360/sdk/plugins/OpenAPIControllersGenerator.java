@@ -206,33 +206,7 @@ public class OpenAPIControllersGenerator extends AbstractOpenAPIGenerator {
      * declaring an error sets its status.
      */
     protected List<Map<String, Object>> errorHandlers(List<Map<String, Object>> operations, Map<String, Object> zdlModel) {
-        var errors = new LinkedHashMap<String, Map<String, Object>>();
-        if (zdlModel == null || operations == null) {
-            return List.of();
-        }
-        for (Map<String, Object> operation : operations) {
-            var method = ZDLFindUtils.findServiceMethod((String) operation.get("operationId"), zdlModel);
-            if (method == null) {
-                continue;
-            }
-            for (Map<String, Object> error : ZDLCommandResultUtils.methodErrors(method)) {
-                var name = (String) error.get("name");
-                int status = ZDLCommandResultUtils.errorHttpStatus(method, name);
-                if (errors.containsKey(name)) {
-                    var first = errors.get(name).get("status");
-                    if (!first.equals(status)) {
-                        log.warn("Error {} has status {} in {} but {} in a previous method: the exception handler uses {}",
-                                name, status, method.get("name"), first, first);
-                    }
-                    continue;
-                }
-                error.remove("commit");
-                error.put("status", status);
-                error.put("outputEntity", Boolean.TRUE.equals(error.get("output")) ? JSONPath.get(zdlModel, "$.outputs." + name) : null);
-                errors.put(name, error);
-            }
-        }
-        return new ArrayList<>(errors.values());
+        return operations == null ? List.of() : ZDLCommandResultUtils.errorHandlers(zdlModel, operations);
     }
 
     private static String primitiveResponseEntityExpression(Map<String, Object> method, boolean isResponseArray) {

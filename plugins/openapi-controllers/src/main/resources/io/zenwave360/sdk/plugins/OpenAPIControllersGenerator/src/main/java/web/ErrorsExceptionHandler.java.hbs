@@ -5,17 +5,19 @@ import {{layout.inboundErrorsPackage}}.*;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
  * Maps the errors of the service methods to their HTTP status as Problem Details (RFC 9457,
  * <code>application/problem+json</code>): <code>title</code> and <code>error</code> are the error name,
  * <code>detail</code> the exception message, and <code>data</code> the error output when it has one.
+ * Only for {@code @RestController}s: UI {@code @Controller}s keep their own error handling.
  *
  * <p>WARNING: no {@code @Order}. With another {@code @ControllerAdvice} handling {@code RuntimeException}
  * (or a superclass of these exceptions) in the project, add an order here or there to choose which one wins.</p>
  */
-@RestControllerAdvice
+@RestControllerAdvice(annotations = RestController.class)
 public class ErrorsExceptionHandler {
 {{#each errors as |error|}}
 

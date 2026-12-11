@@ -61,4 +61,14 @@ class ProjectLayoutTest {
                 () -> assertEquals("io.example.customer.core.application", layout.coreImplementationCommonPackage),
                 () -> assertEquals("io.example.customer.core.application", defaultLayout.coreImplementationPackage));
     }
+
+    /** An empty placeholder ({@code persistence} not set) leaves no empty package segment ({@code outbound//}). */
+    @Test
+    void emptyPlaceholderLeavesNoEmptyPackageSegment() {
+        var layout = new CleanHexagonalProjectLayout().processedLayout(Map.of("basePackage", "io.example.customer"));
+        assertAll(
+                () -> assertEquals("io.example.customer.core.outbound", layout.outboundRepositoryPackage),
+                () -> assertEquals("io.example.customer.infrastructure", layout.infrastructureRepositoryPackage),
+                () -> assertEquals("io.example.customer.adapters.events", layout.adaptersEventsPackage));
+    }
 }

@@ -22,6 +22,7 @@ import io.zenwave360.js.JsException;
 import io.zenwave360.js.JsFunctionHandle;
 import io.zenwave360.js.JsHostFunction;
 import io.zenwave360.sdk.templating.libraries.HelperFunction;
+import io.zenwave360.sdk.templating.libraries.HelperLibraries;
 import io.zenwave360.sdk.templating.libraries.HelperLibrary;
 
 /**
@@ -34,14 +35,21 @@ import io.zenwave360.sdk.templating.libraries.HelperLibrary;
  * (no copy). Results come back as host values: JS arrays/Sets as {@code List}, objects as {@code Map}.
  * One instance per Handlebars engine (single threaded); {@code helpers:} sources share one global scope, in order (later
  * definitions win); each helper is resolved to the function handle of its last definition.
- * Helper libraries ({@link HelperLibrary}) listed in {@code helpers:} are installed first as global mutable objects
- * ({@code java}, {@code zdl}...) whose members are host functions; a source may reassign a member, and the Handlebars helper
- * {@code <id>.<function>} ({@link #libraryHelper}) calls the current member at call time.
+ * Helper libraries ({@link HelperLibrary}) listed in {@code helpers:} are installed first as mutable objects under the
+ * reserved global {@value #HELPERS_GLOBAL} ({@code helpers.java}, {@code helpers.zdl}...), never as globals of their own, so
+ * a parameter named like a library ({@code zdl}, the model) does not hide it. Their members are host functions; a source
+ * may reassign a member ({@code helpers.java.fieldType = ...}), and the Handlebars helper {@code <id>.<function>}
+ * ({@link #libraryHelper}) calls the current member at call time.
  * Inline blocks of a template are evaluated by {@link #inlineHelpers} in their own scope.
  */
 public final class ScriptHelperEngine {
 
     private static final Logger log = LoggerFactory.getLogger(ScriptHelperEngine.class);
+
+    /** The reserved global holding the helper libraries by id. */
+    public static final String HELPERS_GLOBAL = "helpers";
+
+    private static final Pattern NOT_DEFINED = Pattern.compile("\\b([A-Za-z_$][\\w$]*) is not defined");
 
     /** Loop iterations + calls per helper call (and per source evaluation). */
     public static final long MAX_STEPS = 1_000_000;
@@ -112,6 +120,7 @@ public final class ScriptHelperEngine {
     /** Loads collecting the problems into {@code errors} (sources with errors are skipped). */
     public static ScriptHelperEngine load(List<Script> scripts, List<HelperLibrary> libraries, List<String> errors) {
         ScriptHelperEngine helpers = new ScriptHelperEngine();
+        installHelpersGlobal(helpers.engine);
         for (HelperLibrary library : libraries) {
             helpers.install(library);
         }
@@ -124,7 +133,10 @@ public final class ScriptHelperEngine {
             }
             boolean clash = false;
             for (String name : declared) {
-                if (helpers.libraries.containsKey(name)) {
+                if (HELPERS_GLOBAL.equals(name)) {
+                    errors.add(reservedName(script.name(), name));
+                    clash = true;
+                } else if (helpers.libraries.containsKey(name)) {
                     errors.add(script.name() + ": function '" + name + "' is named like the helper library '" + name + "': rename it");
                     clash = true;
                 }
@@ -136,6 +148,12 @@ public final class ScriptHelperEngine {
                 helpers.engine.eval(script.source(), script.name());
             } catch (JsException e) {
                 errors.add(describe(e)); // top-level code using another source
+                continue;
+            }
+            if (!helpers.helpersGlobalIntact()) {
+                errors.add(script.name() + ": replaces the reserved global '" + HELPERS_GLOBAL + "' (helper libraries live there): rename it");
+                installHelpersGlobal(helpers.engine);
+                helpers.libraries.values().forEach(library -> helpers.libraryFunctions.put(library.id(), install(helpers.engine, library)));
                 continue;
             }
             for (String name : declared) {
@@ -161,15 +179,35 @@ public final class ScriptHelperEngine {
         libraryFunctions.put(library.id(), install(engine, library));
     }
 
-    /** Installs {@code library} in {@code engine}; returns its member host functions by name. */
+    /** Defines the reserved global {@value #HELPERS_GLOBAL} as an empty object. */
+    private static void installHelpersGlobal(JsEngine engine) {
+        engine.eval("var " + HELPERS_GLOBAL + " = {};", "<helper libraries>");
+    }
+
+    /** True if {@value #HELPERS_GLOBAL} is still an object holding every installed library. */
+    private boolean helpersGlobalIntact() {
+        return engine.get(HELPERS_GLOBAL) instanceof Map<?, ?> holder && holder.keySet().containsAll(libraries.keySet());
+    }
+
+    /** The current library object {@code helpers.<id>}, or null. */
+    private Object libraryObject(String id) {
+        return engine.get(HELPERS_GLOBAL) instanceof Map<?, ?> holder ? holder.get(id) : null;
+    }
+
+    private static String reservedName(String file, String name) {
+        return file + ": function '" + name + "' uses the reserved name '" + HELPERS_GLOBAL + "' (helper libraries live there): rename it";
+    }
+
+    /** Installs {@code library} as {@code helpers.<id>} in {@code engine}; returns its member host functions by name. */
     private static Map<String, JsHostFunction> install(JsEngine engine, HelperLibrary library) {
         String id = library.id();
         Map<String, JsHostFunction> members = new LinkedHashMap<>();
         String holder = "__zwLibrary_" + id;
-        StringBuilder js = new StringBuilder("var ").append(id).append(" = {};\n");
+        String object = HELPERS_GLOBAL + "." + id;
+        StringBuilder js = new StringBuilder(object).append(" = {};\n");
         for (HelperFunction function : library.functions()) {
             members.put(function.name(), args -> function.invoke(id, args));
-            js.append(id).append('.').append(function.name()).append(" = ").append(holder).append('.').append(function.name()).append(";\n");
+            js.append(object).append('.').append(function.name()).append(" = ").append(holder).append('.').append(function.name()).append(";\n");
         }
         engine.put(holder, new LinkedHashMap<>(members));
         engine.eval(js.toString(), "<helper library " + id + ">");
@@ -180,10 +218,10 @@ public final class ScriptHelperEngine {
     /** Library members reassigned by {@code file} are recorded as overrides (once per member). */
     private void detectLibraryOverrides(String file) {
         libraryFunctions.forEach((id, members) -> {
-            Object object = engine.get(id);
+            Object object = libraryObject(id);
             if (!(object instanceof Map<?, ?> current)) {
                 if (overriddenMembers.add(id)) {
-                    overrides.add(file + ": replaces the helper library object '" + id + "'");
+                    overrides.add(file + ": replaces the helper library object '" + HELPERS_GLOBAL + "." + id + "'");
                 }
                 return;
             }
@@ -214,7 +252,7 @@ public final class ScriptHelperEngine {
 
     /**
      * The Handlebars helper {@code <libraryId>.<function>}: calls the current member of the library object at call time, so
-     * a JS override ({@code java.fieldType = function (field) {...}}) applies; the original member is called directly in
+     * a JS override ({@code helpers.java.fieldType = function (field) {...}}) applies; the original member is called directly in
      * Java. Params: only those written in the template (no options, hash ignored); {@code this} = the current context.
      */
     public Helper<Object> libraryHelper(String libraryId, String function) {
@@ -231,7 +269,7 @@ public final class ScriptHelperEngine {
     private synchronized Object callLibrary(String libraryId, HelperFunction definition, JsHostFunction original, Object context, Options options) {
         String name = libraryId + "." + definition.name();
         List<Object> args = params(context, options);
-        Object object = engine.get(libraryId);
+        Object object = libraryObject(libraryId);
         Object member = object instanceof Map<?, ?> map ? map.get(definition.name()) : null;
         try {
             if (member == original) {
@@ -299,6 +337,9 @@ public final class ScriptHelperEngine {
         }
         Map<String, Helper<Object>> result = new LinkedHashMap<>();
         for (String name : scoped.keySet()) {
+            if (HELPERS_GLOBAL.equals(name)) {
+                throw new ScriptHelperException(reservedName(script.name(), name));
+            }
             if (libraries.containsKey(name)) {
                 throw new ScriptHelperException(script.name() + ": function '" + name + "' is named like the helper library '" + name + "': rename it");
             }
@@ -346,15 +387,27 @@ public final class ScriptHelperEngine {
         if (e instanceof JsBudgetExceededException) {
             text.append("sandbox limit: ").append(e.getJsMessage()).append(" (max ").append(MAX_STEPS).append(" steps, ").append(TIMEOUT_MILLIS).append(" ms)");
         } else {
-            text.append(e.getJsErrorName() != null ? e.getJsErrorName() + ": " : "").append(e.getJsMessage() != null ? e.getJsMessage() : e.getMessage());
+            String message = e.getJsMessage() != null ? e.getJsMessage() : e.getMessage();
+            text.append(e.getJsErrorName() != null ? e.getJsErrorName() + ": " : "").append(message).append(libraryHint(message));
         }
         return text.toString();
+    }
+
+    /** A hint when {@code message} says a helper library id is not defined: libraries are not globals. */
+    static String libraryHint(String message) {
+        Matcher matcher = NOT_DEFINED.matcher(message == null ? "" : message);
+        if (matcher.find() && HelperLibraries.find(matcher.group(1)) != null) {
+            String id = matcher.group(1);
+            return " (helper libraries are not globals: use " + HELPERS_GLOBAL + "." + id + ".<function>, with '" + id + "' listed in helpers:)";
+        }
+        return "";
     }
 
     /** Evaluates a script in a fresh engine; adds its helper names to {@code declared}; returns the error text or null. */
     private static String evaluate(Script script, List<String> declared, List<HelperLibrary> libraries) {
         JsEngine isolated = newEngine();
         try {
+            installHelpersGlobal(isolated);
             libraries.forEach(library -> install(isolated, library));
             isolated.eval(script.source(), script.name());
         } catch (JsException e) {

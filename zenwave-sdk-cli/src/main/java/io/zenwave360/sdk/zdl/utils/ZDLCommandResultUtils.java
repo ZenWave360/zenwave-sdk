@@ -1,6 +1,8 @@
 package io.zenwave360.sdk.zdl.utils;
 
 import io.zenwave360.sdk.utils.JSONPath;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -17,6 +19,8 @@ import java.util.Map;
  * (spec:dsl-kotlin/command-outcomes#co-r8).</p>
  */
 public class ZDLCommandResultUtils {
+
+    private static final Logger log = LoggerFactory.getLogger(ZDLCommandResultUtils.class);
 
     /** Java wrapper of the standard field types that are not valid as a generic type argument or a Java type. */
     private static final Map<String, String> JAVA_RETURN_TYPES = Map.of(
@@ -155,6 +159,53 @@ public class ZDLCommandResultUtils {
             }
         }
         return DEFAULT_ERROR_HTTP_STATUS;
+    }
+
+    /**
+     * One exception handler entry per distinct error: {@code {name, output, exceptionName, outputEntity, status}}
+     * (spec:dsl-kotlin/command-outcomes#co-r15). Methods are those of {@code operations} (OpenAPI operations, by
+     * {@code operationId}) or, when null, every service method of the model. The first method declaring an error sets its
+     * status ({@link #errorHttpStatus}); a different status in a later method is logged.
+     */
+    public static List<Map<String, Object>> errorHandlers(Map<String, Object> zdl, List<Map<String, Object>> operations) {
+        if (zdl == null) {
+            return List.of();
+        }
+        var methods = new ArrayList<Map<String, Object>>();
+        if (operations == null) {
+            Map<String, Object> services = JSONPath.get(zdl, "$.services", Map.of());
+            for (Object service : services.values()) {
+                Map<String, Object> serviceMethods = JSONPath.get(service, "$.methods", Map.of());
+                serviceMethods.values().forEach(method -> methods.add((Map<String, Object>) method));
+            }
+        } else {
+            for (Map<String, Object> operation : operations) {
+                var method = ZDLFindUtils.findServiceMethod((String) operation.get("operationId"), zdl);
+                if (method != null) {
+                    methods.add(method);
+                }
+            }
+        }
+        var errors = new LinkedHashMap<String, Map<String, Object>>();
+        for (Map<String, Object> method : methods) {
+            for (Map<String, Object> error : methodErrors(method)) {
+                var name = (String) error.get("name");
+                int status = errorHttpStatus(method, name);
+                if (errors.containsKey(name)) {
+                    var first = errors.get(name).get("status");
+                    if (!first.equals(status)) {
+                        log.warn("Error {} has status {} in {} but {} in a previous method: the exception handler uses {}",
+                                name, status, method.get("name"), first, first);
+                    }
+                    continue;
+                }
+                error.remove("commit");
+                error.put("status", status);
+                error.put("outputEntity", Boolean.TRUE.equals(error.get("output")) ? JSONPath.get(zdl, "$.outputs." + name) : null);
+                errors.put(name, error);
+            }
+        }
+        return new ArrayList<>(errors.values());
     }
 
     /** Java type of a return type: the wrapper of {@code long}, {@code int}, ..., {@code byte[]} for blobs, else the type. */

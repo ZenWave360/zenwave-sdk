@@ -686,8 +686,8 @@ generators:
 ```
 
 - **Handlebars**: `{{lib.function param...}}`, e.g. `{{{java.fieldType field}}}`, `{{#each (zdl.naturalIdFields entity)}}`, `{{naming.asInstanceName service.name}}`. Only the params written in the template are passed (hash arguments are ignored); optional params (`?`) can be omitted from the end. Use `{{{ }}}` for Java types (`List<Order>`): `{{ }}` escapes `<`.
-- **JS**: each listed library is a global object named by its id: `java.fieldType(field)`, `zdl.naturalIdFields(entity)`, `zdl.jsonPath(entity, '$.options.auditing')`. Model maps passed in reach the Java function unchanged.
-- **Overriding**: the object is mutable. A later JS file can replace one function, `java.methodReturnType = function (method) { return 'Uni<' + method.returnType + '>'; };`, and both `{{java.methodReturnType method}}` and other JS helpers calling `java.methodReturnType(...)` get the override (resolved at call time). The rest of the library stays the SDK's. The override receives the same params as the library function, with `this` = the current context when called from a template. It only changes what templates and JS helpers see: SDK Java code calling the original Java utility is not affected. Logged at INFO, listed by `TemplateSetCheck` as a warning.
+- **JS**: each listed library is an object under the reserved global `helpers`, by id: `helpers.java.fieldType(field)`, `helpers.zdl.naturalIdFields(entity)`, `helpers.zdl.jsonPath(entity, '$.options.auditing')`. Libraries are not globals of their own, so a param named `zdl` (the model) does not hide the `zdl` library; a bare `zdl.x(...)` fails with a hint. `helpers` is reserved: a function or global of that name is an error. Model maps passed in reach the Java function unchanged.
+- **Overriding**: the object is mutable. A later JS file can replace one function, `helpers.java.methodReturnType = function (method) { return 'Uni<' + method.returnType + '>'; };`, and both `{{java.methodReturnType method}}` and other JS helpers calling `helpers.java.methodReturnType(...)` get the override (resolved at call time). The rest of the library stays the SDK's. The override receives the same params as the library function, with `this` = the current context when called from a template. It only changes what templates and JS helpers see: SDK Java code calling the original Java utility is not affected. Logged at INFO, listed by `TemplateSetCheck` as a warning.
 - Functions are pure: explicit params only, no generator state. `zdl` (the model) is always the last required param. Results are strings, booleans, numbers, lists and maps (lists and maps of the model are the model's own objects).
 - Generator state read by the Java backend helpers is not library state: declare it as set options and pass it in. For example, `idJavaType` (backend default: `Long` for JPA, `String` otherwise):
 
@@ -705,7 +705,7 @@ function idJavaType(options) {
   return root.idJavaType || (root.persistence === 'jpa' ? 'Long' : 'String');
 }
 function methodSignature(method, options) {
-  return java.methodParametersSignature(idJavaType(options), method, options.data.root.zdl);
+  return helpers.java.methodParametersSignature(idJavaType(options), method, options.data.root.zdl);
 }
 ```
 
@@ -736,6 +736,9 @@ ZDL model queries (find, HTTP, listeners) and jsonPath.
 | `allErrors(zdl)` | List&lt;Map&gt; | Distinct errors of every service method: `[{name, output, exceptionName, outputEntity}]` (`outputEntity` null for an error with a message only). |
 | `exceptionClassName(errorName, hasOutput?)` | String | `<Error>Exception`, unless the name already ends in `Exception`, or in `Error` for an error with no output (an output named `*Error` gets `*ErrorException`, not the DTO name). |
 | `commitOnExceptions(method)` | List&lt;String&gt; | Exception class names of the method `@commitOn` errors (no rollback). |
+| `isBlobReturnType(method)` | boolean | True for a single (not array) `Blob`, `AnyBlob` or `ImageBlob` return: served as a binary download. |
+| `errorHttpStatus(method, errorName)` | int | HTTP status of a method error: `errors: { Name: 409 }` on the method HTTP annotation, else 422. |
+| `errorHandlers(zdl, operations?)` | List&lt;Map&gt; | One exception handler entry per distinct error: `[{name, output, exceptionName, outputEntity, status}]`, from the methods of `operations` (by `operationId`) or every service method; the first method declaring an error sets its status. Empty when none (falsy in `#if`). |
 | `isPrimitiveReturnType(method, zdl)` | boolean | True when the method returns a standard field type (`Long`, `Boolean`, ...), not an entity, input, output, enum or event. |
 | `httpOption(method)` | Map | HTTP option of a method: `{httpMethod, httpOptions: {path, params, ...}}` (from `@get`, `@post`, `@put`, `@patch`, `@delete`), or null. |
 | `httpPath(method)` | String | Path of the method HTTP option (`""` if none). |
