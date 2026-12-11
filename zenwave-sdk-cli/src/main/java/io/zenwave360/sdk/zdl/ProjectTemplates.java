@@ -119,6 +119,12 @@ public class ProjectTemplates {
     public List<TemplateInput> outputTemplates = new ArrayList<>();
     public List<TemplateInput> serviceTemplates = new ArrayList<>();
 
+    /**
+     * Applied once per distinct error of the service methods, with {@code error}:
+     * {@code {name, output, exceptionName, outputEntity}} (spec:dsl-kotlin/command-outcomes#co-r12).
+     */
+    public List<TemplateInput> errorTemplates = new ArrayList<>();
+
     /** Applied once per {@code @listener} group (one group per referenced zdl api, one per service for same-module bindings). */
     public List<TemplateInput> listenersByApiTemplates = new ArrayList<>();
 

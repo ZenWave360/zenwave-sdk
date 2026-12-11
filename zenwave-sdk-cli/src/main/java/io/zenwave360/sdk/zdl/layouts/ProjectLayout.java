@@ -30,6 +30,12 @@ public class ProjectLayout {
     // inbound services / primary ports
     public String inboundPackage = "{{asPackageFolder layout.inboundPackage}}";
     public String inboundDtosPackage = "{{asPackageFolder layout.inboundDtosPackage}}";
+    /**
+     * Exceptions of the service method errors (spec:dsl-kotlin/command-outcomes#co-r12, CO-Q1): beside the inbound
+     * port that throws them; their output DTOs stay in {@link #inboundDtosPackage}. Each layout sets it, singular or
+     * plural as its dtos package.
+     */
+    public String inboundErrorsPackage = "{{asPackageFolder layout.inboundErrorsPackage}}";
 
     // outbound / secondary ports
     public String outboundPackage = "{{asPackageFolder layout.outboundPackage}}";

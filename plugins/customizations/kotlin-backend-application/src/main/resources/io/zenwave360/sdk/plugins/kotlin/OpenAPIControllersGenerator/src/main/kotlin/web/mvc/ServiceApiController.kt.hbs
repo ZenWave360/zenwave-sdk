@@ -71,6 +71,23 @@ open class {{serviceName}}ApiController(
         val {{{asInstanceName methodReturnType}}}Page = {{TODO}} {{asInstanceName serviceMethod.serviceName}}.{{serviceMethodCall}}
         val responseDTO = mapper.as{{responseEntityName}}({{{asInstanceName methodReturnType}}}Page)
         return ResponseEntity.status({{statusCode}}).body(responseDTO)
+    {{~else if isBlobResponse }}
+        val bytes = {{TODO}} {{asInstanceName serviceMethod.serviceName}}.{{serviceMethodCall}}
+        {{~#if returnTypeIsOptional }}
+            ?: return ResponseEntity.notFound().build()
+        {{~/if}}
+        return ResponseEntity
+            .status({{statusCode}})
+            .header("Content-Disposition", "inline") // or attachment; filename=example.pdf
+            .contentType(MediaType.APPLICATION_OCTET_STREAM) // TODO: set content type
+            .body(ByteArrayResource(bytes))
+    {{~else if isPrimitiveResponse }}
+        val result = {{TODO}} {{asInstanceName serviceMethod.serviceName}}.{{serviceMethodCall}}
+        {{~#if returnTypeIsOptional }}
+        return if (result != null) ResponseEntity.status({{statusCode}}).body(result) else ResponseEntity.notFound().build()
+        {{~else}}
+        return ResponseEntity.status({{statusCode}}).body(result)
+        {{~/if}}
     {{~else isResponseArray }}
         val {{methodReturnTypeInstance}} = {{TODO}} {{asInstanceName serviceMethod.serviceName}}.{{serviceMethodCall}}
         val responseDTO = mapper.as{{responseDtoName}}List({{methodReturnTypeInstance}})

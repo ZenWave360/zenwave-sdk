@@ -1,0 +1,6 @@
+plugin: backend-application-default
+basePackage: io.zenwave360.example.payments
+persistence: jpa
+style: imperative
+includeEmitEventsImplementation: false
+haltOnFailFormatting: false

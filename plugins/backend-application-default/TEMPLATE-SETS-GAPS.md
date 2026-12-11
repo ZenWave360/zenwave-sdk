@@ -264,6 +264,7 @@ both helpers
 
 - Missing: `method.transition.from` is always a list, `method.options.transition.from` is a scalar when there is one state; `entity.lifecycle` is only `{field, initial}` (the enum type comes from `entity.fields[field].type`). Sets found this by dumping the model.
 - Suggestion: document both in TEMPLATE-SETS.md (and which to use), and a `json` helper to dump a model node while writing templates.
+- PARTIAL: the method result shape (`returnType`, `errors`, `commitOn`, `outcomes`, primitive returns) is documented in TEMPLATE-SETS.md, Command results (spec dsl-kotlin/command-outcomes). Transition and lifecycle shapes still open.
 
 ## 39. `assign` variables leak across templates
 

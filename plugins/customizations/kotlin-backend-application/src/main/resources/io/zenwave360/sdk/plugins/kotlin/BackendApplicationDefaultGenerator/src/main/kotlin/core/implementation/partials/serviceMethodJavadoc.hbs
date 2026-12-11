@@ -7,4 +7,5 @@
 {{~#if method.withEvents}}
       * With Events: {{{method.withEvents}}}.
 {{/if}}
-      */
+{{#each (methodErrors method) as |error|}}      * @throws {{error.exceptionName}} {{error.name}}{{#if error.commit}}, the transaction commits{{/if}}
+{{/each}}      */

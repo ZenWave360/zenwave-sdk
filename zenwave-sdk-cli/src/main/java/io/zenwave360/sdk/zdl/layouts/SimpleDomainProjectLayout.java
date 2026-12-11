@@ -36,6 +36,7 @@ public class SimpleDomainProjectLayout extends ProjectLayout {
         // inbound services / primary ports
         inboundPackage = "{{moduleBasePackage}}";
         inboundDtosPackage = "{{moduleBasePackage}}.dtos";
+        inboundErrorsPackage = "{{inboundPackage}}.errors";
 
         // outbound / secondary ports
         outboundPackage = "{{moduleBasePackage}}";

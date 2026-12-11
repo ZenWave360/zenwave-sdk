@@ -14,3 +14,11 @@ generators:
         template: templates/EntityDoc.md.hbs
         target: "docs/{{entity.className}}.md"
         when: "{{not (skipEntityRepository)}}"
+      # command results (spec:dsl-kotlin/command-outcomes#co-r14)
+      - slot: error
+        template: templates/ErrorDoc.md.hbs
+        target: "docs/errors/{{error.exceptionName}}.md"
+      - slot: service
+        template: templates/ServiceResults.md.hbs
+        target: "docs/{{service.name}}-results.md"
+        when: "{{serviceHasErrors service}}"

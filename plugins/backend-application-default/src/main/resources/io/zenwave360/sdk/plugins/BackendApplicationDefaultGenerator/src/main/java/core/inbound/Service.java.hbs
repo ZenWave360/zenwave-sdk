@@ -2,6 +2,9 @@ package {{layout.inboundPackage}};
 
 import {{layout.entitiesPackage}}.*;
 import {{layout.inboundDtosPackage}}.*;
+{{~#if (serviceHasErrors service)}}
+import {{layout.inboundErrorsPackage}}.*;
+{{~/if}}
 import java.math.*;
 import java.time.*;
 import java.util.*;

@@ -2,6 +2,8 @@ package io.zenwave360.sdk.plugins.support;
 
 public enum MethodBodyCase {
     ASYNC_DELEGATE,
+    /** spec:dsl-kotlin/command-outcomes#co-r13: a standard field type return, no mapper call */
+    PRIMITIVE_RETURN,
     ENTITY_TRANSITION_LOOKUP_OPTIONAL,
     ENTITY_TRANSITION_LOOKUP_REQUIRED,
     ENTITY_TRANSITION_LOOKUP_LIST,

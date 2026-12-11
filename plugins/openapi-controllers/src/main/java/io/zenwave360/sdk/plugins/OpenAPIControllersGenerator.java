@@ -13,6 +13,7 @@ import io.zenwave360.sdk.utils.NamingUtils;
 import io.zenwave360.sdk.zdl.GeneratedProjectFiles;
 import io.zenwave360.sdk.zdl.ProjectTemplates;
 import io.zenwave360.sdk.zdl.layouts.ProjectLayout;
+import io.zenwave360.sdk.zdl.utils.ZDLCommandResultUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLFindUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLHttpUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLJavaSignatureUtils;
@@ -30,6 +31,8 @@ import io.zenwave360.sdk.utils.Maps;
 import org.apache.commons.lang3.tuple.Pair;
 
 public class OpenAPIControllersGenerator extends AbstractOpenAPIGenerator {
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(OpenAPIControllersGenerator.class);
 
     public String apiProperty = "api";
     public String zdlProperty = "zdl";
@@ -107,6 +110,13 @@ public class OpenAPIControllersGenerator extends AbstractOpenAPIGenerator {
                     responseDtoName = innerArrayDTO != null ? openApiModelNamePrefix + innerArrayDTO + openApiModelNameSuffix : responseDtoName;
                 }
 
+                // spec:dsl-kotlin/command-outcomes#co-r13: a standard field type is the response body as is, no mapper
+                boolean isBlobResponse = ZDLCommandResultUtils.isBlobReturnType(method);
+                boolean isPrimitiveResponse = !isBlobResponse && method != null && ZDLCommandResultUtils.isPrimitiveReturnType(method, zdlModel);
+                var responseEntityExpression = isBlobResponse ? "Resource" : isPrimitiveResponse
+                        ? primitiveResponseEntityExpression(method, isResponseArray)
+                        : responseEntityExpression(responseEntityName, responseDtoName, isResponseArray, isResponsePaginated, isBinaryDownload);
+
                 var methodParameters = methodParameters(operation);
                 var serviceMethodParameter = serviceMethodParameter(method, zdlModel);
 
@@ -129,7 +139,9 @@ public class OpenAPIControllersGenerator extends AbstractOpenAPIGenerator {
                         "responseSchemaName", responseSchemaName,
                         "responseDtoName", responseDtoName,
                         "responseEntityName", responseEntityName,
-                        "responseEntityExpression", responseEntityExpression(responseEntityName, responseDtoName, isResponseArray, isResponsePaginated, isBinaryDownload),
+                        "responseEntityExpression", responseEntityExpression,
+                        "isPrimitiveResponse", isPrimitiveResponse,
+                        "isBlobResponse", isBlobResponse,
                         "methodReturnType", outputType,
                         "methodReturnTypeInstance", NamingUtils.asInstanceName(outputType),
                         "returnTypeIsOptional", JSONPath.get(method, "$.returnTypeIsOptional", false),
@@ -177,7 +189,55 @@ public class OpenAPIControllersGenerator extends AbstractOpenAPIGenerator {
             }
         }
 
+        // spec:dsl-kotlin/command-outcomes#co-r15: one handler from each <Error>Exception to its status, only when there are errors
+        var errors = errorHandlers(operations, zdlModel);
+        if (!errors.isEmpty() && this.templates instanceof ErrorsHandlerTemplates errorsHandlerTemplates) {
+            for (var template : errorsHandlerTemplates.getErrorsHandlerTemplates()) {
+                generatedProjectFiles.singleFiles.addAll(generateTemplateOutput(contextModel, template, Map.of("errors", errors)));
+            }
+        }
+
         return generatedProjectFiles;
+    }
+
+    /**
+     * Distinct errors of the ZDL methods behind the generated operations: {@code [{name, output, exceptionName,
+     * outputEntity, status}]}, status from {@code errors:} on the method HTTP annotation, or 422. The first method
+     * declaring an error sets its status.
+     */
+    protected List<Map<String, Object>> errorHandlers(List<Map<String, Object>> operations, Map<String, Object> zdlModel) {
+        var errors = new LinkedHashMap<String, Map<String, Object>>();
+        if (zdlModel == null || operations == null) {
+            return List.of();
+        }
+        for (Map<String, Object> operation : operations) {
+            var method = ZDLFindUtils.findServiceMethod((String) operation.get("operationId"), zdlModel);
+            if (method == null) {
+                continue;
+            }
+            for (Map<String, Object> error : ZDLCommandResultUtils.methodErrors(method)) {
+                var name = (String) error.get("name");
+                int status = ZDLCommandResultUtils.errorHttpStatus(method, name);
+                if (errors.containsKey(name)) {
+                    var first = errors.get(name).get("status");
+                    if (!first.equals(status)) {
+                        log.warn("Error {} has status {} in {} but {} in a previous method: the exception handler uses {}",
+                                name, status, method.get("name"), first, first);
+                    }
+                    continue;
+                }
+                error.remove("commit");
+                error.put("status", status);
+                error.put("outputEntity", Boolean.TRUE.equals(error.get("output")) ? JSONPath.get(zdlModel, "$.outputs." + name) : null);
+                errors.put(name, error);
+            }
+        }
+        return new ArrayList<>(errors.values());
+    }
+
+    private static String primitiveResponseEntityExpression(Map<String, Object> method, boolean isResponseArray) {
+        var type = ZDLCommandResultUtils.javaReturnType((String) method.get("returnType"));
+        return isResponseArray ? format("List<%s>", type) : type;
     }
 
     private static String responseEntityExpression(String responseEntityName, String responseDtoName, boolean isResponseArray, boolean isResponsePaginated, boolean isBinaryDownload) {

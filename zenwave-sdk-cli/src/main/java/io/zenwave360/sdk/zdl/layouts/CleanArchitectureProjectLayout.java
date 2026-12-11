@@ -51,6 +51,7 @@ public class CleanArchitectureProjectLayout extends ProjectLayout {
         // Use Cases ring: Input Boundary
         inboundPackage = "{{moduleBasePackage}}.usecase.boundary.input";
         inboundDtosPackage = "{{inboundPackage}}.dto";
+        inboundErrorsPackage = "{{inboundPackage}}.error";
 
         // Use Cases ring: Output Boundary / Data Access Interfaces
         outboundPackage = "{{moduleBasePackage}}.usecase.boundary.output";

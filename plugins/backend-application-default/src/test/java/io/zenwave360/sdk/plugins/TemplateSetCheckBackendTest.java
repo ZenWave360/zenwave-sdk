@@ -144,6 +144,11 @@ public class TemplateSetCheckBackendTest {
                 .replace("  banner:", "  packageName: { type: string, required: true }\n  banner:"));
         Path options = set.resolve("tests/basic/options.yml");
         String caseOptions = Files.readString(options);
+        try (Stream<Path> files = Files.walk(set.resolve("tests/command-outcomes"))) { // only basic gets packageName
+            for (Path file : files.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                Files.delete(file);
+            }
+        }
 
         // static check: no #section, plugin: tells which generator to run; required option without value is fine
         check(set.toString());

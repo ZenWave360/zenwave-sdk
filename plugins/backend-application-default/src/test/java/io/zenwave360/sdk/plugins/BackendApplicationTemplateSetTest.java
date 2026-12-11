@@ -91,6 +91,37 @@ public class BackendApplicationTemplateSetTest {
         Files.delete(zip);
     }
 
+    /** spec:dsl-kotlin/command-outcomes#co-r14: a set sees errors, their exception names, commitOn and primitive returns. */
+    @Test
+    public void sampleSetRendersCommandResults() throws Exception {
+        Path out = tempDir.resolve("command-outcomes");
+        new MainGenerator().generate(new BackendApplicationDefaultPlugin()
+                .withZdlFile("classpath:io/zenwave360/sdk/resources/zdl/payments-command-outcomes.zdl")
+                .withTargetFolder(out.toString())
+                .withOption("templates", SET_FOLDER)
+                .withOption("basePackage", "io.zenwave360.example.payments")
+                .withOption("persistence", PersistenceType.jpa)
+                .withOption("style", ProgrammingStyle.imperative)
+                .withOption("includeEmitEventsImplementation", false)
+                .withOption("haltOnFailFormatting", false));
+
+        String voidFailed = read(out, "docs/errors/VoidFailedException.md");
+        Assertions.assertTrue(voidFailed.contains("error: VoidFailed\noutput: true\n"), voidFailed);
+        Assertions.assertTrue(voidFailed.contains("fields: reason retryable"), voidFailed);
+        Assertions.assertTrue(voidFailed.contains("package: io.zenwave360.example.payments.core.inbound.errors"), voidFailed);
+        Assertions.assertTrue(read(out, "docs/errors/NotCancellableException.md").contains("output: false"));
+
+        String results = read(out, "docs/PaymentService-results.md");
+        Assertions.assertTrue(results.contains("- throws VoidFailedException (VoidFailedException) with VoidFailed, commits"), results);
+        Assertions.assertTrue(results.contains("- throws PaymentNotFoundException (PaymentNotFoundException)\n"), results);
+        Assertions.assertTrue(results.contains("commitOn: VoidFailedException"), results);
+        Assertions.assertTrue(results.contains("## count\nreturns: Long (primitive)"), results);
+        Assertions.assertTrue(results.contains("## cancel\nreturns: void"), results);
+        Assertions.assertTrue(results.contains("## getPayment\nreturns: Payment?"), results);
+        // the set inherits the exceptions of the base templates
+        Assertions.assertTrue(Files.exists(out.resolve("src/main/java/io/zenwave360/example/payments/core/inbound/errors/VoidFailedException.java")));
+    }
+
     @Test
     public void withoutSetNothingChanges() throws Exception {
         Path out = generate(null, "plain");

@@ -1,0 +1,7 @@
+# {{error.exceptionName}}
+error: {{error.name}}
+output: {{error.output}}
+{{~#if error.output}}
+fields:{{#each error.outputEntity.fields as |field|}} {{field.name}}{{/each}}
+{{~/if}}
+package: {{layout.inboundErrorsPackage}}

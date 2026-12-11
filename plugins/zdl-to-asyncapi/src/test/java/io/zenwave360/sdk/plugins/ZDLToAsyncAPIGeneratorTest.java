@@ -107,6 +107,21 @@ public class ZDLToAsyncAPIGeneratorTest {
         );
     }
 
+    /** spec:dsl-kotlin/command-outcomes#co-r13: errors, @commitOn and a primitive return do not break the AsyncAPI generators. */
+    @Test
+    public void test_zdl_to_asyncapi_command_outcomes() throws Exception {
+        Map<String, Object> model = loadZDLModelFromResource("classpath:io/zenwave360/sdk/resources/zdl/payments-command-outcomes.zdl");
+        for (AsyncapiVersionType version : AsyncapiVersionType.values()) {
+            ZDLToAsyncAPIGenerator generator = new ZDLToAsyncAPIGenerator();
+            generator.asyncapiVersion = version;
+            List<TemplateOutput> outputTemplates = generator.generate(model).getAllTemplateOutputs();
+            Assertions.assertEquals(1, outputTemplates.size());
+            Map<String, Object> asyncapi = mapper.readValue(outputTemplates.get(0).getContent(), Map.class);
+            Assertions.assertNotNull(JSONPath.get(asyncapi, "$.components.schemas.PaymentVoided"), version.toString());
+            Assertions.assertNotNull(JSONPath.get(asyncapi, "$.components.schemas.PaymentVoidFailed"), version.toString());
+        }
+    }
+
     @Test
     public void test_zdl_to_asyncapi_v2() throws Exception {
         Map<String, Object> model = loadZDLModelFromResource("classpath:io/zenwave360/sdk/resources/zdl/customer-address.zdl");

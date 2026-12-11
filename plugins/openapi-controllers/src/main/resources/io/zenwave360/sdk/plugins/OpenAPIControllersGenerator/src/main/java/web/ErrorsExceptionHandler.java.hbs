@@ -1,0 +1,37 @@
+package {{layout.adaptersWebPackage}};
+
+import {{layout.inboundErrorsPackage}}.*;
+
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/**
+ * Maps the errors of the service methods to their HTTP status as Problem Details (RFC 9457,
+ * <code>application/problem+json</code>): <code>title</code> and <code>error</code> are the error name,
+ * <code>detail</code> the exception message, and <code>data</code> the error output when it has one.
+ *
+ * <p>WARNING: no {@code @Order}. With another {@code @ControllerAdvice} handling {@code RuntimeException}
+ * (or a superclass of these exceptions) in the project, add an order here or there to choose which one wins.</p>
+ */
+@RestControllerAdvice
+public class ErrorsExceptionHandler {
+{{#each errors as |error|}}
+
+    @ExceptionHandler({{error.exceptionName}}.class)
+    public ProblemDetail handle{{error.exceptionName}}({{error.exceptionName}} e) {
+        return problem({{error.status}}, "{{error.name}}", e.getMessage(), {{#if error.output}}e.getError(){{else}}null{{/if}});
+    }
+{{/each}}
+
+    protected ProblemDetail problem(int status, String error, String detail, Object data) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(status), detail);
+        problem.setTitle(error);
+        problem.setProperty("error", error);
+        if (data != null) {
+            problem.setProperty("data", data);
+        }
+        return problem;
+    }
+}

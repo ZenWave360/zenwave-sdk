@@ -51,6 +51,7 @@ public class HexagonalProjectLayout extends ProjectLayout {
         // driving (primary) ports
         inboundPackage = "{{moduleBasePackage}}.application.port.driving";
         inboundDtosPackage = "{{inboundPackage}}.dto";
+        inboundErrorsPackage = "{{inboundPackage}}.error";
 
         // driven (secondary) ports
         outboundPackage = "{{moduleBasePackage}}.application.port.driven";

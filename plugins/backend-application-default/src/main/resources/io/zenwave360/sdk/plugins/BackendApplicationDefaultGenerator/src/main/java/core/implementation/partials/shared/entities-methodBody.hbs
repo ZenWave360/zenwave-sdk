@@ -5,6 +5,11 @@
 {{!-- @Async --}}
 {{~#if method.options.async}}
     {{#if method.returnType}}return CompletableFuture.completedFuture({{/if}} {{method.name}}Sync({{methodParametersCallSignature method}}){{#if method.returnType}}){{/if}};
+{{!-- primitive return (spec:dsl-kotlin/command-outcomes#co-r13): no entity instance, no mapper call --}}
+{{~else if (isPrimitiveReturnType method)}}
+    // TODO: implement this method
+    {{~> (partial '../withEvents')}}
+    return {{#if method.returnTypeIsOptional}}Optional.empty(){{else}}null{{/if}};
 {{!-- from-transition without id: the entities are located by a developer-supplied lookup (never findAll / new instance) --}}
 {{~else if (and _entity method.transition.from (isFalsy method.paramId) method.returnType method.returnTypeIsOptional)}}
     // TODO CUSTOM_REQUIRED: load the {{_entity.className}} this transition applies to{{#if method.parameter}}, e.g. by a correlation key in the input{{/if}}

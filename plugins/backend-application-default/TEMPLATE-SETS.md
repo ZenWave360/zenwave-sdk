@@ -224,6 +224,7 @@ Slot = `ProjectTemplates` list field without `Templates` suffix. Every public `L
 | `input` | each input DTO | `entity` (the input object) |
 | `output` | each output DTO | `entity` (the output object) |
 | `service` | each service | `service`, `entities` (service entities) |
+| `error` | each distinct error of the service methods (see [Command results](#command-results)) | `error`: `{name, output, exceptionName, outputEntity}` |
 | `domainEvents` | each domain event | `event` |
 | `listenersByApi` | each listener group (if listeners enabled) | `listenerGroup`, `apiId`, `layout` (api-scoped) |
 | `listener` | each `@listener` binding (one per consumed event and method; if listeners enabled) | `listener` (the binding), `listenerGroup`, `apiId`, `layout` (api-scoped) |
@@ -291,6 +292,32 @@ Lists have `.length` in Handlebars.java (`{{criteria.fields.length}}`, `{{add cr
 
 npm package name from `config.basePackage` (`com.acme.payments.processing` -> `@acme/payments-processing`):
 `{{regexReplace (regexReplace config.basePackage "^[^.]+[.]([^.]+)[.](.+)$" "@$1/$2") "[.]" "-"}}`
+
+### Command results
+
+What a service method returns and throws (spec `dsl-kotlin/command-outcomes`, CO-R7, CO-R8, CO-R12 to CO-R14). In ZDL: `voidPayment(id, VoidPaymentInput) Payment | VoidFailed | PaymentNotFound`, `@commitOn(VoidFailed)`, `cancel(id) void | NotCancellable`, `count() Long`.
+
+| Key (on `method`) | Shape |
+|---|---|
+| `returnType` | Return type name, `null` for `void` or no return. An entity, input, output, or a standard field type (`Long`, `Boolean`, `String`, `BigDecimal`, ...). `returnTypeIsArray` and `returnTypeIsOptional` as for other types. |
+| `errors` | `[{name, output}]` in the order written, empty when none. `output: true` when an `output` of that name holds the error data (`zdl.outputs.<name>`); `false` for an error with a message only. |
+| `commitOn` | Error names of `@commitOn(A, B)`, empty when none: the transaction commits when one of them is thrown, every other error rolls back. |
+| `outcomes` | `@success`/`@failure` branches. For checks and diagrams only: generators must not read it, so adding or removing outcomes changes no generated file (CO-R8). The annotations also stay in `options` and `optionsList`. |
+
+The built-in templates generate one exception per distinct error (slot `error`), in `layout.inboundErrorsPackage`, beside the inbound port (`core.inbound.errors` in the default layout, `service.errors` layered, `errors` simple domain, `<inbound>.error` clean architecture and hexagonal; `{{inboundPackage}}.errors` for a custom layout that does not set it; overridable as any layout package). Output DTOs stay in `inboundDtosPackage`. A `Blob` return is `byte[]` (Kotlin `ByteArray`) and the controller serves it as a binary download. An error with an output gets constructors `(output)` and `(output, message)` (the message is the Problem Details `detail`; default the error name) and `getError()`; an error with no output a message constructor. The inbound port documents `@throws` per error, and a method with `commitOn` gets `@Transactional(noRollbackFor = { VoidFailedException.class })` (Kotlin: `noRollbackFor = [VoidFailedException::class]`). A transition that the ZDL does not declare keeps throwing `IllegalStateException`. Imperative only: reactive is not supported (no reactive templates). `openapi-controllers` generates `ErrorsExceptionHandler` (`@RestControllerAdvice`, no `@Order`) mapping each exception to its status as Problem Details (`application/problem+json`: `title` and `error` the error name, `detail` the message, `data` the error output); `zdl-to-openapi` declares `ProblemDetails` and `<Output>Problem` (`allOf` ProblemDetails + `data`); with another advice handling `RuntimeException`, set an order.
+
+Helpers (generic, available in every generator and in `TemplateSetCheck`; the same functions are in the [`zdl` library](#zdl) for JS):
+
+| Helper | Example | Result |
+|---|---|---|
+| `exceptionClassName nameOrError` | `{{exceptionClassName "VoidFailed"}}` | `VoidFailedException`; a name ending in `Exception` is kept as is, and one ending in `Error` too unless the error has an output (pass the error object: `GatewayError` with an output gives `GatewayErrorException`). |
+| `methodErrors method` | `{{#each (methodErrors method)}}{{exceptionName}}{{/each}}` | `[{name, output, exceptionName, commit}]`, `commit` true when the error is in `commitOn`. |
+| `commitOnExceptions method` | `{{#joinWithTemplate (commitOnExceptions method) delimiter=", "}}{{this}}.class{{/joinWithTemplate}}` | Exception class names of `commitOn`. |
+| `serviceHasErrors service` | `{{#if (serviceHasErrors service)}}import ...errors.*;{{/if}}` | True when any method of the service has errors. |
+| `isPrimitiveReturnType method` | `{{#if (isPrimitiveReturnType method)}}...{{/if}}` | True when the return type is a standard field type: no mapper call for it. |
+| `returnType method` (generator helper; `methodReturnType` in the `java` library) | `Long`, `Optional<Long>`, `List<Long>` | Primitive returns as their wrapper: `long` -> `Long`, `int` -> `Integer`, blobs -> `byte[]`, `TextBlob` -> `String`. |
+
+Example: [`sample`](src/test/resources/template-sets/sample/) renders `templates/ErrorDoc.md.hbs` (slot `error`) and `templates/ServiceResults.md.hbs` (slot `service`, `when: "{{serviceHasErrors service}}"`), with the test case `tests/command-outcomes`.
 
 ## Formatters
 
@@ -705,6 +732,11 @@ ZDL model queries (find, HTTP, listeners) and jsonPath.
 | `findDependentEntities(entityName, zdl)` | List&lt;String&gt; | The entity name followed by the entities/enums referenced by its fields and relationships. |
 | `paginatedEntities(zdl)` | List&lt;String&gt; | Entities returned by `@paginated` methods. |
 | `entitiesReturnedAsList(zdl)` | List&lt;String&gt; | Entities returned as arrays by service methods. |
+| `methodErrors(method)` | List&lt;Map&gt; | Errors of the method union: `[{name, output, exceptionName, commit}]`, `output` true when an `output` of that name holds the error data, `commit` true when in `@commitOn`. Empty when none. |
+| `allErrors(zdl)` | List&lt;Map&gt; | Distinct errors of every service method: `[{name, output, exceptionName, outputEntity}]` (`outputEntity` null for an error with a message only). |
+| `exceptionClassName(errorName, hasOutput?)` | String | `<Error>Exception`, unless the name already ends in `Exception`, or in `Error` for an error with no output (an output named `*Error` gets `*ErrorException`, not the DTO name). |
+| `commitOnExceptions(method)` | List&lt;String&gt; | Exception class names of the method `@commitOn` errors (no rollback). |
+| `isPrimitiveReturnType(method, zdl)` | boolean | True when the method returns a standard field type (`Long`, `Boolean`, ...), not an entity, input, output, enum or event. |
 | `httpOption(method)` | Map | HTTP option of a method: `{httpMethod, httpOptions: {path, params, ...}}` (from `@get`, `@post`, `@put`, `@patch`, `@delete`), or null. |
 | `httpPath(method)` | String | Path of the method HTTP option (`""` if none). |
 | `pathParams(method)` | List&lt;String&gt; | Names of the `{params}` of the method HTTP path. |

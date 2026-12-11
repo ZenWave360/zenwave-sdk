@@ -361,6 +361,36 @@ public class CustomHandlebarsHelpers {
         return NamingUtils.asJavaTypeName(text);
     }
 
+    /**
+     * Exception class of a service method error, from its name or the error object ({@code {name, output}}):
+     * {@code <Error>Exception}, unless the name ends in {@code Exception}, or in {@code Error} for an error with no output
+     * (spec:dsl-kotlin/command-outcomes#co-r12, exposed to template sets per #co-r14).
+     */
+    public static String exceptionClassName(Object error, Options options) throws IOException {
+        var name = error instanceof Map<?, ?> map ? (String) map.get("name") : error != null ? String.valueOf(error) : null;
+        var hasOutput = error instanceof Map<?, ?> map && Boolean.TRUE.equals(map.get("output"));
+        return io.zenwave360.sdk.zdl.utils.ZDLCommandResultUtils.exceptionClassName(name, hasOutput);
+    }
+
+    /** spec:dsl-kotlin/command-outcomes#co-r12: {@code [{name, output, exceptionName, commit}]}, empty when none. */
+    public static List<Map<String, Object>> methodErrors(Map<String, Object> method, Options options) throws IOException {
+        return io.zenwave360.sdk.zdl.utils.ZDLCommandResultUtils.methodErrors(method);
+    }
+
+    public static boolean serviceHasErrors(Map<String, Object> service, Options options) throws IOException {
+        return io.zenwave360.sdk.zdl.utils.ZDLCommandResultUtils.serviceHasErrors(service);
+    }
+
+    /** Exception class names of {@code method.commitOn}, for the framework no-rollback attribute. */
+    public static List<String> commitOnExceptions(Map<String, Object> method, Options options) throws IOException {
+        return io.zenwave360.sdk.zdl.utils.ZDLCommandResultUtils.commitOnExceptions(method);
+    }
+
+    /** spec:dsl-kotlin/command-outcomes#co-r13: the method returns a standard field type, with no mapper call. */
+    public static boolean isPrimitiveReturnType(Map<String, Object> method, Options options) throws IOException {
+        return io.zenwave360.sdk.zdl.utils.ZDLCommandResultUtils.isPrimitiveReturnType(method, (Map) options.get("zdl"));
+    }
+
     public static String asPackageFolder(String text, Options options) throws IOException {
         return NamingUtils.asPackageFolder(text);
     }

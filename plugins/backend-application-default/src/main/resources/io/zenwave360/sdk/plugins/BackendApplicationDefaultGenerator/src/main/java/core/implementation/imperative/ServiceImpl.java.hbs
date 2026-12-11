@@ -3,6 +3,9 @@ package {{layout.coreImplementationPackage}};
 import {{layout.entitiesPackage}}.*;
 import {{layout.inboundPackage}}.*;
 import {{layout.inboundDtosPackage}}.*;
+{{~#if (serviceHasErrors service)}}
+import {{layout.inboundErrorsPackage}}.*;
+{{~/if}}
 import {{layout.coreImplementationMappersPackage}}.*;
 import {{layout.outboundRepositoryPackage}}.*;
 {{~#if (and includeEmitEventsImplementation (needsEventsProducer service))}}

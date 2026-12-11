@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.zenwave360.sdk.utils.JSONPath;
+import io.zenwave360.sdk.zdl.utils.ZDLCommandResultUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLFindUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLHttpUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLListenerUtils;
@@ -52,6 +53,20 @@ public class ZdlHelperLibrary implements HelperLibrary {
                     a -> ZDLFindUtils.findAllPaginatedEntities(a.map(0))),
             of("entitiesReturnedAsList", "zdl", "List<String>", "Entities returned as arrays by service methods.",
                     a -> ZDLFindUtils.findAllEntitiesReturnedAsList(a.map(0))),
+            of("methodErrors", "method", "List<Map>",
+                    "Errors of the method union: `[{name, output, exceptionName, commit}]`, `output` true when an `output` of that name holds the error data, `commit` true when in `@commitOn`. Empty when none.",
+                    a -> ZDLCommandResultUtils.methodErrors(a.map(0))),
+            of("allErrors", "zdl", "List<Map>",
+                    "Distinct errors of every service method: `[{name, output, exceptionName, outputEntity}]` (`outputEntity` null for an error with a message only).",
+                    a -> ZDLCommandResultUtils.findAllErrors(a.map(0))),
+            of("exceptionClassName", "errorName, hasOutput?", "String",
+                    "`<Error>Exception`, unless the name already ends in `Exception`, or in `Error` for an error with no output (an output named `*Error` gets `*ErrorException`, not the DTO name).",
+                    a -> ZDLCommandResultUtils.exceptionClassName(a.string(0), a.size() > 1 && Boolean.TRUE.equals(a.get(1)))),
+            of("commitOnExceptions", "method", "List<String>", "Exception class names of the method `@commitOn` errors (no rollback).",
+                    a -> ZDLCommandResultUtils.commitOnExceptions(a.map(0))),
+            of("isPrimitiveReturnType", "method, zdl", "boolean",
+                    "True when the method returns a standard field type (`Long`, `Boolean`, ...), not an entity, input, output, enum or event.",
+                    a -> ZDLCommandResultUtils.isPrimitiveReturnType(a.map(0), a.map(1))),
             of("httpOption", "method", "Map", "HTTP option of a method: `{httpMethod, httpOptions: {path, params, ...}}` (from `@get`, `@post`, `@put`, `@patch`, `@delete`), or null.",
                     a -> ZDLHttpUtils.getHttpOption(a.map(0))),
             of("httpPath", "method", "String", "Path of the method HTTP option (`\"\"` if none).",

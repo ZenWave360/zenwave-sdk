@@ -2,7 +2,9 @@ package io.zenwave360.sdk.plugins.kotlin;
 
 import io.zenwave360.sdk.doc.DocumentedOption;
 import io.zenwave360.sdk.generators.Generator;
+import io.zenwave360.sdk.plugins.ErrorsHandlerTemplates;
 import io.zenwave360.sdk.plugins.OpenAPIControllersGenerator;
+import io.zenwave360.sdk.templating.TemplateInput;
 import io.zenwave360.sdk.utils.JSONPath;
 import io.zenwave360.sdk.zdl.ProjectTemplates;
 import io.zenwave360.sdk.zdl.layouts.ProjectLayout;
@@ -14,7 +16,7 @@ import java.util.function.Function;
 
 import static io.zenwave360.sdk.templating.OutputFormatType.KOTLIN;
 
-public class OpenAPIControllersKotlinTemplates extends ProjectTemplates {
+public class OpenAPIControllersKotlinTemplates extends ProjectTemplates implements ErrorsHandlerTemplates {
 
     @DocumentedOption(description = "Include Controller Unit tests (using ServicesInMemoryConfig)")
     public boolean includeControllerTests = true;
@@ -23,6 +25,14 @@ public class OpenAPIControllersKotlinTemplates extends ProjectTemplates {
     public Function<Map<String, Object>, Boolean> skipPatchMap = (model) -> {
         return JSONPath.get(model, "$.openapi.paths[*].patch", List.of()).isEmpty();
     };
+
+    /** spec:dsl-kotlin/command-outcomes#co-r15 */
+    public List<TemplateInput> errorsHandlerTemplates = new ArrayList<>();
+
+    @Override
+    public List<TemplateInput> getErrorsHandlerTemplates() {
+        return errorsHandlerTemplates;
+    }
 
     public OpenAPIControllersKotlinTemplates() {
         setTemplatesFolder("io/zenwave360/sdk/plugins/kotlin/OpenAPIControllersGenerator");
@@ -38,6 +48,8 @@ public class OpenAPIControllersKotlinTemplates extends ProjectTemplates {
                 layoutNames.adaptersWebPackage, "{{serviceName}}ApiController.kt", KOTLIN, null, false);
         this.addTemplate(this.serviceTemplates, "src/test/kotlin", "web/{{webFlavor}}/ServiceApiControllerTest.kt",
                 layoutNames.adaptersWebPackage, "{{serviceName}}ApiControllerTest.kt", KOTLIN, skipControllerTests, true);
+        this.addTemplate(this.errorsHandlerTemplates, "src/main/kotlin", "web/ErrorsExceptionHandler.kt",
+                layoutNames.adaptersWebPackage, "ErrorsExceptionHandler.kt", KOTLIN, null, false);
     }
 
     @Override

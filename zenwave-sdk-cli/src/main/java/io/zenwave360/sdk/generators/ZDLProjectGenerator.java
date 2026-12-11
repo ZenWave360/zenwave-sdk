@@ -9,6 +9,7 @@ import io.zenwave360.sdk.zdl.ProjectTemplates;
 import io.zenwave360.sdk.zdl.layouts.ProjectLayout;
 import io.zenwave360.sdk.zdl.model.JavaZdlModel;
 import io.zenwave360.sdk.zdl.utils.ZDLAnnotator;
+import io.zenwave360.sdk.zdl.utils.ZDLCommandResultUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLFindUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLListenerUtils;
 import io.zenwave360.sdk.utils.Maps;
@@ -210,6 +211,13 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
             servicesList.add(service);
             for (TemplateInput template : templates.serviceTemplates) {
                 generatedProjectFiles.services.addAll(serviceName, generateTemplateOutput(contextModel, template, Map.of("service", service, "entities", entitiesByService)));
+            }
+        }
+
+        // spec:dsl-kotlin/command-outcomes#co-r12: one exception per distinct error
+        for (Map<String, Object> error : ZDLCommandResultUtils.findAllErrors(apiModel)) {
+            for (TemplateInput template : templates.errorTemplates) {
+                generatedProjectFiles.errors.addAll((String) error.get("name"), generateTemplateOutput(contextModel, template, Map.of("error", error)));
             }
         }
 

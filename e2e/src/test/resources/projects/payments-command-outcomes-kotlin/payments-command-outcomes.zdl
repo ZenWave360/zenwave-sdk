@@ -1,0 +1,65 @@
+/**
+ * Command outcomes: errors in the method union, @commitOn, @success/@failure and primitive returns.
+ * spec:dsl-kotlin/command-outcomes
+ */
+config {
+    title "Payments Command Outcomes"
+    basePackage "io.zenwave360.example.payments"
+}
+
+@aggregate
+@lifecycle(field: status, initial: AUTHORIZED)
+entity Payment {
+    status PaymentStatus
+    amount BigDecimal required
+    reference String
+}
+
+enum PaymentStatus {
+    AUTHORIZED, CAPTURED, CAPTURE_FAILED, VOIDED, VOID_FAILED, CANCELLED
+}
+
+input VoidPaymentInput {
+    reason String
+}
+
+output VoidFailed {
+    reason String
+    retryable Boolean
+}
+
+@rest("/payments")
+service PaymentService for (Payment) {
+
+    @post("/{paymentId}/capture")
+    @transition(from: AUTHORIZED, to: [CAPTURED, CAPTURE_FAILED])
+    capture(id) Payment
+
+    @post(path: "/{paymentId}/void", errors: { VoidFailed: 409, PaymentNotFound: 404 })
+    @commitOn(VoidFailed)
+    @success(to: VOIDED, returns: Payment, events: PaymentVoided)
+    @failure(to: VOID_FAILED, error: VoidFailed, events: PaymentVoidFailed)
+    @transition(from: [AUTHORIZED, CAPTURE_FAILED], to: [VOIDED, VOID_FAILED])
+    voidPayment(id, VoidPaymentInput) Payment | VoidFailed | PaymentNotFound withEvents [PaymentVoided | PaymentVoidFailed]
+
+    @delete("/{paymentId}")
+    @transition(from: AUTHORIZED, to: CANCELLED)
+    cancel(id) void | NotCancellable
+
+    @get("/count")
+    count() Long
+    @get("/{paymentId}/receipt") receipt(id) Blob
+
+    @get("/{paymentId}")
+    getPayment(id) Payment?
+}
+
+event PaymentVoided {
+    paymentId String
+    status PaymentStatus
+}
+
+event PaymentVoidFailed {
+    paymentId String
+    reason String
+}

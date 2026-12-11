@@ -1,0 +1,230 @@
+openapi: 3.0.1
+info:
+  title: "Payments Command Outcomes"
+  version: "0.0.1"
+  description: "Payments Command Outcomes"
+  contact:
+    email: email@domain.com
+servers:
+  - description: localhost
+    url: http://localhost:8080/api
+  - description: custom
+    url: "{protocol}://{server}/{path}"
+    variables:
+      protocol:
+        enum: ['http', 'https']
+        default: 'http'
+      server:
+        default: 'localhost:8080'
+      path:
+        default: 'api'
+tags:
+  - name: "Default"
+  - name: "Payment"
+
+
+paths:
+  /payments/{paymentId}/capture:
+    post:
+      operationId: capture
+      description: "capture"
+      tags: [Payment]
+      parameters:
+        - name: "paymentId"
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "201":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+  /payments/{paymentId}/void:
+    post:
+      operationId: voidPayment
+      description: "voidPayment"
+      tags: [Payment]
+      parameters:
+        - name: "paymentId"
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoidPaymentInput"
+      responses:
+        "201":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "404":
+          description: "PaymentNotFound"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: "VoidFailed"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/VoidFailedProblem"
+  /payments/{paymentId}:
+    delete:
+      operationId: cancel
+      description: "cancel"
+      tags: [Payment]
+      parameters:
+        - name: "paymentId"
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "204":
+          description: "OK"
+        "422":
+          description: "NotCancellable"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    get:
+      operationId: getPayment
+      description: "getPayment"
+      tags: [Payment]
+      parameters:
+        - name: "paymentId"
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+  /payments/count:
+    get:
+      operationId: count
+      description: "count"
+      tags: [Payment]
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "integer"
+                format: "int64"
+
+components:
+  schemas:
+    VoidPaymentInput:
+      type: "object"
+      x-business-entity: "VoidPaymentInput"
+      properties:
+        reason:
+          type: "string"
+    VoidFailed:
+      type: "object"
+      x-business-entity: "VoidFailed"
+      properties:
+        reason:
+          type: "string"
+        retryable:
+          type: "boolean"
+    Payment:
+      type: "object"
+      x-business-entity: "Payment"
+      required:
+      - "amount"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+          readOnly: true
+        version:
+          type: "integer"
+          default: "null"
+          description: "Version of the document (required in PUT for concurrency control,\
+            \ should be null in POSTs)."
+        status:
+          $ref: "#/components/schemas/PaymentStatus"
+        amount:
+          type: "number"
+          format: "double"
+        reference:
+          type: "string"
+    PaymentStatus:
+      type: "string"
+      x-business-entity: "PaymentStatus"
+      enum:
+      - "AUTHORIZED"
+      - "CAPTURED"
+      - "CAPTURE_FAILED"
+      - "VOIDED"
+      - "VOID_FAILED"
+      - "CANCELLED"
+    ProblemDetails:
+      type: "object"
+      required:
+      - "title"
+      - "status"
+      - "error"
+      properties:
+        type:
+          type: "string"
+          format: "uri"
+          default: "about:blank"
+        title:
+          type: "string"
+          description: "Name of the error"
+        status:
+          type: "integer"
+          format: "int32"
+        detail:
+          type: "string"
+        instance:
+          type: "string"
+          format: "uri"
+        error:
+          type: "string"
+          description: "Name of the error"
+    VoidFailedProblem:
+      allOf:
+      - $ref: "#/components/schemas/ProblemDetails"
+      - type: "object"
+        required:
+        - "data"
+        properties:
+          data:
+            $ref: "#/components/schemas/VoidFailed"
+
+
+  securitySchemes:
+    basicAuth:     # <-- arbitrary name for the security scheme
+      type: http
+      scheme: basic
+    bearerAuth:     # <-- arbitrary name for the security scheme
+      type: http
+      scheme: bearer
+      bearerFormat: JWT    # optional, arbitrary value for documentation purposes
+security:
+  - basicAuth: []  # <-- use the same name here
+  - bearerAuth: []  # <-- use the same name here

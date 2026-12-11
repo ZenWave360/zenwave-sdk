@@ -1,0 +1,13 @@
+package {{layout.inboundErrorsPackage}}
+
+/**
+ * Error {{error.name}} of the service methods{{#if error.output}}, carrying its `{{error.name}}` output{{/if}}.
+ */
+{{#if error.output~}}
+class {{error.exceptionName}}(
+    val error: {{layout.inboundDtosPackage}}.{{error.outputEntity.className}},
+    message: String? = "{{error.name}}", // the Problem Details detail in the HTTP response
+) : RuntimeException(message)
+{{~else~}}
+class {{error.exceptionName}}(message: String?) : RuntimeException(message)
+{{~/if}}
