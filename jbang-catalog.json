@@ -17,9 +17,7 @@
         "io.zenwave360.sdk.plugins.customizations:kotlin-backend-application:RELEASE",
         "io.zenwave360.sdk.plugins:zdl-to-openapi:RELEASE",
         "io.zenwave360.sdk.plugins:zdl-to-asyncapi:RELEASE",
-        "io.zenwave360.sdk.plugins:jdl-to-asyncapi:RELEASE",
-        "io.zenwave360.sdk.plugins:zdl-to-markdown:RELEASE",
-        "io.zenwave360.sdk.plugins:dsl-docs:RELEASE",
+        "io.zenwave360.sdk.plugins:legacy-plugins:RELEASE",
         "io.zenwave360.sdk.plugins:openapi-controllers:RELEASE",
         "io.zenwave360.sdk.plugins:asyncapi-ops:RELEASE",
         "io.zenwave360.sdk.plugins:event-catalog-generator:RELEASE"
