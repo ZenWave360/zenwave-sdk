@@ -25,6 +25,8 @@ public final class ServiceMethodBodyPlanner {
         boolean hasTransition = JSONPath.get(method, "$.transition.from") != null || JSONPath.get(method, "$.transition.to") != null;
         boolean hasFromTransition = JSONPath.get(method, "$.transition.from") != null;
         boolean hasLifecycle = entity != null && JSONPath.get(entity, "lifecycle") != null;
+        boolean hasToOnlyTransition = !hasFromTransition && JSONPath.get(method, "$.transition.to") != null;
+        boolean returnsEntity = hasEntity && returnEntity != null && Objects.equals(entity.get("name"), returnEntity.get("name"));
         boolean requiresMapping = hasEntity
                 && hasReturnType
                 && returnEntity != null
@@ -43,6 +45,9 @@ public final class ServiceMethodBodyPlanner {
             bodyCase = MethodBodyCase.ENTITY_TRANSITION_LOOKUP_REQUIRED;
         } else if (hasEntity && hasFromTransition && !hasId) {
             bodyCase = MethodBodyCase.ENTITY_TRANSITION_LOOKUP_LIST;
+        } else if (hasLifecycle && hasToOnlyTransition && !hasId && returnsEntity && !isOptional && !isArray) {
+            // @transition(to) without from and without id: creation in the target state
+            bodyCase = MethodBodyCase.ENTITY_TRANSITION_CREATE;
         } else if (hasEntity && hasLifecycle && hasId && hasInput && hasReturnType && isOptional) {
             bodyCase = MethodBodyCase.ENTITY_LIFECYCLE_UPDATE_OPTIONAL;
         } else if (hasEntity && hasLifecycle && hasId && hasInput && hasReturnType) {

@@ -71,6 +71,17 @@
     {{~#if method.returnType}}
     return {{wrapWithMapper _entity}};
     {{~/if}}
+{{!-- creation: @transition(to) without from, no id, returns the entity (singular, not Optional) --}}
+{{~else if (and _entity (hasEntityLifecycle _entity) method.transition.to (isFalsy method.transition.from) (isFalsy method.paramId) (eq returnEntity.name _entity.name) (isFalsy method.returnTypeIsOptional) (isFalsy method.returnTypeIsArray))}}
+    var {{_entity.instanceName}} = {{#if method.parameter}}{{asInstanceName service.name}}Mapper.update(new {{_entity.className}}(), {{{mapperInputCallSignature method.parameter}}}){{else}}new {{_entity.className}}(){{/if}};
+    {{~#if (singleTransitionTo method)}}
+    {{_entity.instanceName}}.set{{asJavaTypeName _entity.options.lifecycle.field}}({{entityLifecycleFieldType _entity}}.{{singleTransitionTo method}});
+    {{~else}}
+    // TODO CUSTOM_REQUIRED: call {{_entity.instanceName}}.set{{asJavaTypeName _entity.options.lifecycle.field}}(...) with one of {{transitionTargets method}}
+    {{~/if}}
+    {{_entity.instanceName}} = {{_entity.instanceName}}Repository.save({{_entity.instanceName}});
+    {{~> (partial '../withEvents')}}
+    return {{wrapWithMapper _entity}};
 {{!-- Lifecycle Optional<Entity> update/delete(id, Entity) with from/to - takes priority over @delete --}}
 {{~else if (and _entity (hasEntityLifecycle _entity) method.paramId method.parameter method.returnType method.returnTypeIsOptional)}}
     var {{_entity.instanceName}} = {{_entity.instanceName}}Repository.{{{findById method}}}.map(existing{{_entity.className}} -> {

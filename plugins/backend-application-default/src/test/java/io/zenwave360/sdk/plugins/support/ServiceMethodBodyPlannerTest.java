@@ -138,4 +138,22 @@ class ServiceMethodBodyPlannerTest {
         Assertions.assertEquals(MethodBodyCase.ENTITY_LIFECYCLE_UPDATE_REQUIRED, withId.bodyCase());
         Assertions.assertEquals(MethodBodyCase.ENTITY_LIST, onlyTo.bodyCase());
     }
+
+    @Test
+    void planEntityMethodBody_toTransitionWithoutFromAndIdIsCreation() {
+        var create = ServiceMethodBodyPlanner.planEntityMethodBody(
+                Map.of("parameter", "ReserveStockInput", "returnType", "StockReservation", "transition", Map.of("to", "RESERVED")),
+                LIFECYCLE_ENTITY, LIFECYCLE_ENTITY);
+        var noInput = ServiceMethodBodyPlanner.planEntityMethodBody(
+                Map.of("returnType", "StockReservation", "transition", Map.of("to", "RESERVED")),
+                LIFECYCLE_ENTITY, LIFECYCLE_ENTITY);
+        var optional = ServiceMethodBodyPlanner.planEntityMethodBody(
+                Map.of("parameter", "ReserveStockInput", "returnType", "StockReservation", "returnTypeIsOptional", true,
+                        "transition", Map.of("to", "RESERVED")),
+                LIFECYCLE_ENTITY, LIFECYCLE_ENTITY);
+
+        Assertions.assertEquals(MethodBodyCase.ENTITY_TRANSITION_CREATE, create.bodyCase());
+        Assertions.assertEquals(MethodBodyCase.ENTITY_TRANSITION_CREATE, noInput.bodyCase());
+        Assertions.assertEquals(MethodBodyCase.ENTITY_QUERY_BY_INPUT_OPTIONAL, optional.bodyCase());
+    }
 }

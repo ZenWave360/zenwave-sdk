@@ -7,6 +7,8 @@ public enum MethodBodyCase {
     ENTITY_TRANSITION_LOOKUP_OPTIONAL,
     ENTITY_TRANSITION_LOOKUP_REQUIRED,
     ENTITY_TRANSITION_LOOKUP_LIST,
+    /** @transition(to) without from and without id, returning the entity: new + to-state + save */
+    ENTITY_TRANSITION_CREATE,
     ENTITY_LIFECYCLE_UPDATE_OPTIONAL,
     ENTITY_LIFECYCLE_UPDATE_REQUIRED,
     ENTITY_DELETE,

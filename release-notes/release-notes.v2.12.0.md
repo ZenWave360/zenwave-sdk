@@ -1,5 +1,9 @@
 ## What's Changed in 2.12.0
 
+### Backend: creation from `@transition(to)`
+
+- A service method with `@transition(to: X)` and no `from`, no id, returning the entity (singular, not Optional) is generated as a creation (Java and Kotlin): input mapped onto a new entity, lifecycle field set to `X`, `repository.save`, then events. With several `to` states a `TODO CUSTOM_REQUIRED` picks one. Optional returns are not creations and keep the previous body.
+
 ### Breaking changes
 
 - `java-to-jdl`, `java-to-asyncapi`, `jdl-to-asyncapi`, `zdl-to-markdown` and `dsl-docs` are merged into one artifact: `io.zenwave360.sdk.plugins:legacy-plugins`. Plugin class names and packages are unchanged (`JavaToJDLGenerator`, `JavaToAsyncAPIGenerator`, `JDLToAsyncAPIPlugin`, `ZdlToMarkdownPlugin`, `DslDocsPlugin`); only Maven coordinates change. Update `zenwave-sdk-maven-plugin` dependencies and custom jbang catalogs. The `jbang zw` catalog (`release` and `snapshots` aliases) already uses `legacy-plugins`.
