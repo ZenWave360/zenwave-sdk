@@ -1,8 +1,8 @@
 GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
-io.zenwave360.sdk.plugins:asyncapi-generator,io.zenwave360.sdk.plugins.templates,AsyncAPIHandlebarsHelpers,549,483,68,54,81,85,58,39,15,21
+io.zenwave360.sdk.plugins:asyncapi-generator,io.zenwave360.sdk.plugins.templates,AsyncAPIHandlebarsHelpers,537,495,65,57,79,87,56,41,15,21
 io.zenwave360.sdk.plugins:asyncapi-generator,io.zenwave360.sdk.plugins.templates,SpringKafkaTemplates,0,61,0,2,0,12,0,2,0,1
 io.zenwave360.sdk.plugins:asyncapi-generator,io.zenwave360.sdk.plugins.templates,SpringCloudStreamTemplates,0,61,0,2,0,12,0,2,0,1
-io.zenwave360.sdk.plugins:asyncapi-generator,io.zenwave360.sdk.plugins,AsyncAPIGenerator,46,155,3,13,9,36,3,11,0,6
-io.zenwave360.sdk.plugins:asyncapi-generator,io.zenwave360.sdk.plugins,AsyncAPIGeneratorPlugin,0,53,1,1,0,6,1,2,0,2
+io.zenwave360.sdk.plugins:asyncapi-generator,io.zenwave360.sdk.plugins,AsyncAPIGenerator,32,278,4,28,9,56,4,23,0,11
+io.zenwave360.sdk.plugins:asyncapi-generator,io.zenwave360.sdk.plugins,AsyncAPIGeneratorPlugin,0,53,0,2,0,6,0,3,0,2
 io.zenwave360.sdk.plugins:asyncapi-generator,io.zenwave360.sdk.plugins,AsyncApiAvroGenerator,4,177,2,6,1,37,3,8,1,6
 io.zenwave360.sdk.plugins:asyncapi-generator,io.zenwave360.sdk.plugins,AsyncAPIGenerator.TransactionalOutboxType,0,15,0,0,0,2,0,1,0,1
