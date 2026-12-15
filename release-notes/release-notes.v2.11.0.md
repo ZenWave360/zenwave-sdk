@@ -36,6 +36,17 @@
 
 - Template sets: opt-in helper libraries `zdl` (ZDL model queries, HTTP, listeners, `jsonPath`), `naming` (`asInstanceName`, case conversions) and `java` (Java types and signatures from `ZDLJavaSignatureUtils`), listed by id in `helpers:`. Handlebars `{{java.fieldType field}}`, JS `helpers.java.fieldType(field)` (libraries live under the reserved global `helpers`, so a `zdl` param does not hide them); a JS file can override one function (`helpers.java.fieldType = function (field) {...}`). Not registered unless listed; unknown ids are validation errors. Third-party libraries ship as `io.zenwave360.sdk.templating.libraries.HelperLibrary` services on the classpath. See "Helper libraries" in [TEMPLATE-SETS.md](../plugins/backend-application-default/TEMPLATE-SETS.md#helper-libraries).
 
+### Command results: errors, `@commitOn`, primitive and Blob returns
+
+- ZDL methods declare their errors in the return union: `voidPayment(id, VoidPaymentInput) Payment | VoidFailed | PaymentNotFound`. An error with an `output` of the same name carries that data; otherwise only a message. `@commitOn(VoidFailed)` commits the transaction when that error is thrown; every other error rolls back.
+- Methods can return standard field types (`count() Long`, `Boolean`, `String`, `BigDecimal`...) with no mapper call, and Blobs (`byte[]`, `ByteArray` in Kotlin).
+- Model: `method.errors` (`[{name, output}]`), `method.commitOn`, `method.outcomes` (`@success`/`@failure`, for checks and diagrams only: generators do not read it, so outcomes never change generated files).
+- backend-application-default (Java and Kotlin): one `<Error>Exception` per distinct error (with the output as payload, or a message), in the new layout package `inboundErrorsPackage` (`core.inbound.errors` by default; one per layout). Service methods declare `@throws` and `noRollbackFor` for `@commitOn` errors. New slot `error` for template sets.
+- zdl-to-openapi: one response per error, status from `@post(errors: { VoidFailed: 409 })` (default 422), Problem Details body with the error output in `data`; primitive return schemas; Blob returns as binary.
+- openapi-controllers (Java and Kotlin): `ErrorsExceptionHandler` maps the error exceptions to `ProblemDetail` with the configured status (only for `@RestController`); primitive and Blob responses.
+- Handlebars helpers: `methodErrors`, `exceptionClassName`, `commitOnExceptions`, `serviceHasErrors`, `isPrimitiveReturnType`. `zdl` library (JS `helpers.zdl.*`): `methodErrors`, `allErrors`, `exceptionClassName`, `commitOnExceptions`, `isPrimitiveReturnType`, `isBlobReturnType`, `errorHttpStatus`, `errorHandlers`. An output named `*Error` gets the `*ErrorException` class, not the DTO name.
+- Reference: "Command results" in [TEMPLATE-SETS.md](../plugins/backend-application-default/TEMPLATE-SETS.md#command-results).
+
 ### Breaking changes
 
 - The Handlebars `not` helper now uses truthiness (`!isTruthy(value)`). Strings other than `"false"` and the number `0` are truthy, so `not` of them is false; empty collections are falsy. Before, `not` returned true for any string other than `"true"`. Custom templates that call `not` on non-boolean values need review; the output of the built-in templates is unchanged.
@@ -47,3 +58,4 @@
 ### Fixes
 
 - `TemplateInput` copies keep `skipOverwrite`.
+- Layouts: an empty placeholder no longer leaves an empty package segment (`outbound//`).
