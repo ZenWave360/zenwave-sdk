@@ -13,6 +13,7 @@ import io.zenwave360.sdk.generators.EntitiesToSchemasConverter;
 import io.zenwave360.sdk.generators.Generator;
 import io.zenwave360.sdk.utils.AntStyleMatcher;
 import io.zenwave360.sdk.zdl.GeneratedProjectFiles;
+import io.zenwave360.sdk.zdl.utils.ZDLCommandResultUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLFindUtils;
 import io.zenwave360.sdk.templating.HandlebarsEngine;
 import io.zenwave360.sdk.templating.OutputFormatType;
@@ -150,6 +151,20 @@ public class ZDLToOpenAPIGenerator extends Generator {
             }
         }
 
+        // spec:dsl-kotlin/command-outcomes#co-r15: one Problem Details response per error status, the error output in `data`
+        var problemOutputs = addErrorResponses(paths);
+        if (problemOutputs != null) {
+            schemas.put(PROBLEM_DETAILS_SCHEMA, problemDetailsSchema());
+            for (String output : problemOutputs) {
+                schemas.put(output + PROBLEM_SCHEMA_SUFFIX, Maps.of("allOf", List.of(
+                        Map.of("$ref", "#/components/schemas/" + PROBLEM_DETAILS_SCHEMA),
+                        Maps.of("type", "object", "required", List.of("data"),
+                                "properties", Maps.of("data", Map.of("$ref", "#/components/schemas/" + output))))));
+            }
+        }
+        // spec:dsl-kotlin/command-outcomes#co-r13: a standard field type return is an inline schema, not a $ref
+        addPrimitiveResponseSchemas(paths, zdlModel);
+
         var methodsWithPatch = JSONPath.get(zdlModel, "$.services[*].methods[*][?(@.options.patch)]", Collections.<Map>emptyList());
         methodsWithPatch = filterOperationsToInclude(methodsWithPatch);
         List<String> entitiesForPatch = methodsWithPatch.stream().map(method -> (String) method.get("parameter")).collect(Collectors.toList());
@@ -184,6 +199,84 @@ public class ZDLToOpenAPIGenerator extends Generator {
         var generatedProjectFiles = new GeneratedProjectFiles();
         generatedProjectFiles.singleFiles.add(template);
         return generatedProjectFiles;
+    }
+
+    public static final String PROBLEM_DETAILS_SCHEMA = "ProblemDetails";
+    public static final String PROBLEM_SCHEMA_SUFFIX = "Problem";
+
+    /**
+     * Adds {@code errorResponses} to each operation with errors: {@code [{status, refs, description}]}, one per status in
+     * status order, {@code refs} being the schema of each error with that status: {@code <Output>Problem} (Problem
+     * Details with the output in {@code data}) or {@link #PROBLEM_DETAILS_SCHEMA}. Returns the outputs used as error
+     * data (in order), or null when no operation has errors.
+     */
+    protected Set<String> addErrorResponses(List<Map> servicePaths) {
+        Set<String> problemOutputs = null;
+        for (Map<String, Object> operation : JSONPath.get(servicePaths, "$[*][*][*]", List.<Map<String, Object>>of())) {
+            Map<String, Object> method = (Map<String, Object>) operation.get("serviceMethod");
+            if (method == null || !ZDLCommandResultUtils.hasErrors(method)) {
+                continue;
+            }
+            problemOutputs = problemOutputs != null ? problemOutputs : new LinkedHashSet<>();
+            var byStatus = new TreeMap<Integer, List<String>>();
+            var namesByStatus = new TreeMap<Integer, List<String>>();
+            for (Map<String, Object> error : ZDLCommandResultUtils.methodErrors(method)) {
+                var name = (String) error.get("name");
+                boolean output = Boolean.TRUE.equals(error.get("output"));
+                if (output) {
+                    problemOutputs.add(name);
+                }
+                var ref = "#/components/schemas/" + (output ? name + PROBLEM_SCHEMA_SUFFIX : PROBLEM_DETAILS_SCHEMA);
+                var status = ZDLCommandResultUtils.errorHttpStatus(method, name);
+                namesByStatus.computeIfAbsent(status, s -> new ArrayList<>()).add(name);
+                var refs = byStatus.computeIfAbsent(status, s -> new ArrayList<>());
+                if (!refs.contains(ref)) {
+                    refs.add(ref);
+                }
+            }
+            var errorResponses = new ArrayList<Map<String, Object>>();
+            byStatus.forEach((status, refs) -> errorResponses.add(Maps.of("status", String.valueOf(status), "refs", refs,
+                    "description", String.join(" | ", namesByStatus.get(status)))));
+            operation.put("errorResponses", errorResponses);
+        }
+        return problemOutputs;
+    }
+
+    /** RFC 9457 Problem Details, plus {@code error}: the error name, a stable code for clients. */
+    protected Map<String, Object> problemDetailsSchema() {
+        var properties = new LinkedHashMap<String, Object>();
+        properties.put("type", Maps.of("type", "string", "format", "uri", "default", "about:blank"));
+        properties.put("title", Maps.of("type", "string", "description", "Name of the error"));
+        properties.put("status", Maps.of("type", "integer", "format", "int32"));
+        properties.put("detail", Maps.of("type", "string"));
+        properties.put("instance", Maps.of("type", "string", "format", "uri"));
+        properties.put("error", Maps.of("type", "string", "description", "Name of the error"));
+        var schema = new LinkedHashMap<String, Object>();
+        schema.put("type", "object");
+        schema.put("required", List.of("title", "status", "error"));
+        schema.put("properties", properties);
+        return schema;
+    }
+
+    /** {@code responseSchema}: the inline schema, as YAML lines, of operations returning a standard field type. */
+    protected void addPrimitiveResponseSchemas(List<Map> servicePaths, Map<String, Object> zdlModel) {
+        for (Map<String, Object> operation : JSONPath.get(servicePaths, "$[*][*][*]", List.<Map<String, Object>>of())) {
+            Map<String, Object> method = (Map<String, Object>) operation.get("serviceMethod");
+            if (ZDLCommandResultUtils.isBlobReturnType(method)) {
+                operation.put("isBinaryResponse", true); // as @filedownload: binary body, Content-Disposition
+            } else if (method != null && ZDLCommandResultUtils.isPrimitiveReturnType(method, zdlModel)) {
+                Map<String, Object> schema = EntitiesToSchemasConverter.schemaTypeAndFormat((String) method.get("returnType"));
+                if (Boolean.TRUE.equals(method.get("returnTypeIsArray"))) {
+                    schema = Maps.of("type", "array", "items", schema);
+                }
+                try {
+                    String yaml = mapper.writeValueAsString(schema).replaceFirst("^---\\s*\\n", "");
+                    operation.put("responseSchema", yaml.stripTrailing().lines().map(line -> " ".repeat(16) + line).collect(Collectors.joining("\n")));
+                } catch (JsonProcessingException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }
     }
 
     protected List<Map> filterOperationsToInclude(List<Map> methods) {
@@ -222,6 +315,13 @@ public class ZDLToOpenAPIGenerator extends Generator {
                 } else {
                     schemasToInclude.add((Map) entity);
                 }
+            }
+        });
+        // error outputs are response bodies too (spec:dsl-kotlin/command-outcomes#co-r15)
+        JSONPath.get(methodsWithCommands, "$.[*].errors[?(@.output == true)].name", List.of()).forEach(errorName -> {
+            var output = JSONPath.get(allEntitiesAndEnums, "$.['" + errorName + "']", null);
+            if (output != null && !schemasToInclude.contains(output)) {
+                schemasToInclude.add((Map) output);
             }
         });
         JSONPath.get(methodsWithCommands, "$.[*].returnType", List.of()).forEach(parameter -> {

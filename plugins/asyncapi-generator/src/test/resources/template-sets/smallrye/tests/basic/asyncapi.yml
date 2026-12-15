@@ -1,0 +1,29 @@
+asyncapi: 3.0.0
+info:
+  title: Basic
+  version: 0.0.1
+channels:
+  customerEventsChannel:
+    address: customer-events
+    messages:
+      CustomerEventMessage:
+        $ref: '#/components/messages/CustomerEventMessage'
+operations:
+  onCustomerEvent:
+    action: send
+    channel:
+      $ref: '#/channels/customerEventsChannel'
+components:
+  messages:
+    CustomerEventMessage:
+      name: CustomerEventMessage
+      payload:
+        schemaFormat: application/vnd.aai.asyncapi;version=3.0.0
+        schema:
+          $ref: '#/components/schemas/CustomerEvent'
+  schemas:
+    CustomerEvent:
+      type: object
+      properties:
+        id:
+          type: string

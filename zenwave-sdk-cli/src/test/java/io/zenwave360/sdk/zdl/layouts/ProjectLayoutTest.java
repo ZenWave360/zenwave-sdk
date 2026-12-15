@@ -23,6 +23,7 @@ class ProjectLayoutTest {
                 () -> assertEquals("io.example.customer.domain.event", layout.domainEventsPackage),
                 () -> assertEquals("io.example.customer.usecase.boundary.input", layout.inboundPackage),
                 () -> assertEquals("io.example.customer.usecase.boundary.input.dto", layout.inboundDtosPackage),
+                () -> assertEquals("io.example.customer.usecase.boundary.input.error", layout.inboundErrorsPackage),
                 () -> assertEquals("io.example.customer.usecase.boundary.output.jpa", layout.outboundRepositoryPackage),
                 () -> assertEquals("io.example.customer.usecase.interactor", layout.coreImplementationPackage),
                 () -> assertEquals("io.example.customer.adapter.gateway.jpa", layout.infrastructureRepositoryPackage),
@@ -40,6 +41,7 @@ class ProjectLayoutTest {
                 () -> assertEquals("io.example.customer.domain.event", layout.domainEventsPackage),
                 () -> assertEquals("io.example.customer.application.port.driving", layout.inboundPackage),
                 () -> assertEquals("io.example.customer.application.port.driving.dto", layout.inboundDtosPackage),
+                () -> assertEquals("io.example.customer.application.port.driving.error", layout.inboundErrorsPackage),
                 () -> assertEquals("io.example.customer.application.port.driven.jpa", layout.outboundRepositoryPackage),
                 () -> assertEquals("io.example.customer.application.service", layout.coreImplementationPackage),
                 () -> assertEquals("io.example.customer.adapter.driven.jpa", layout.infrastructureRepositoryPackage),
@@ -58,5 +60,15 @@ class ProjectLayoutTest {
                 () -> assertEquals("io.example.customer.core.application.mappers", layout.coreImplementationMappersPackage),
                 () -> assertEquals("io.example.customer.core.application", layout.coreImplementationCommonPackage),
                 () -> assertEquals("io.example.customer.core.application", defaultLayout.coreImplementationPackage));
+    }
+
+    /** An empty placeholder ({@code persistence} not set) leaves no empty package segment ({@code outbound//}). */
+    @Test
+    void emptyPlaceholderLeavesNoEmptyPackageSegment() {
+        var layout = new CleanHexagonalProjectLayout().processedLayout(Map.of("basePackage", "io.example.customer"));
+        assertAll(
+                () -> assertEquals("io.example.customer.core.outbound", layout.outboundRepositoryPackage),
+                () -> assertEquals("io.example.customer.infrastructure", layout.infrastructureRepositoryPackage),
+                () -> assertEquals("io.example.customer.adapters.events", layout.adaptersEventsPackage));
     }
 }

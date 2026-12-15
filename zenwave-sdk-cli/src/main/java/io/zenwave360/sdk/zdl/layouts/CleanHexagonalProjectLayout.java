@@ -51,6 +51,7 @@ public class CleanHexagonalProjectLayout extends ProjectLayout {
         // inbound services / primary ports
         inboundPackage = "{{moduleBasePackage}}.core.inbound";
         inboundDtosPackage = "{{moduleBasePackage}}.core.inbound.dtos";
+        inboundErrorsPackage = "{{inboundPackage}}.errors";
 
         // outbound / secondary ports
         outboundPackage = "{{moduleBasePackage}}.core.outbound";

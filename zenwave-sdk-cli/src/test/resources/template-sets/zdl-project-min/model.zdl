@@ -1,0 +1,19 @@
+config {
+    basePackage "io.example"
+}
+
+enum CustomerStatus { ACTIVE, INACTIVE }
+
+input CustomerInput { name String }
+
+output CustomerSummary { name String }
+
+@aggregate
+entity Customer {
+    name String
+    status CustomerStatus
+}
+
+service CustomerService for (Customer) {
+    createCustomer(CustomerInput) Customer
+}

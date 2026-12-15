@@ -83,6 +83,7 @@ public class BackendApplicationKotlinHelpers {
         var method = (Map<String, Object>) (artifactType != null ? options.param(0) : artifactTypeOrMethod);
         return ZDLJavaSignatureUtils.methodReturnType(artifactType, method)
                 .replace("void", "Unit")
+                .replace("byte[]", "ByteArray") // spec:dsl-kotlin/command-outcomes#co-r13: Blob returns
                 .replaceAll("Optional<(.+)>", "$1?");
     }
 

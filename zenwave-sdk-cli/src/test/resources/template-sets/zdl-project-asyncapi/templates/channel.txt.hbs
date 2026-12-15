@@ -1,0 +1,7 @@
+channel {{channelName}} implements {{consumerServiceInterfaceType}} suffix={{generator.consumerServiceSuffix}}
+{{#each serviceDependencies}}
+uses {{serviceType}} {{serviceVariable}}
+{{/each}}
+{{#each operations}}
+{{operationId}} -> {{adapterPlan.serviceName}}.{{adapterPlan.serviceMethodName}} {{adapterPlan.classification}}{{#if adapterPlan.reason}} ({{adapterPlan.reason}}){{/if}} schema={{adapterPlan.messageSchemaName}} input={{adapterPlan.input.name}}
+{{/each}}

@@ -101,6 +101,25 @@ class BackendApplicationAsyncApiAdaptersGeneratorTest {
     }
 
     @Test
+    void templateSetAdapterSlotsSeeGeneratorView(@TempDir Path targetFolder, @TempDir Path set) throws Exception {
+        Files.writeString(set.resolve("zenwave-templates.yml"), """
+                name: probe
+                generators:
+                  backend-application-default:
+                    extends: BackendApplicationProjectTemplates
+                    templates:
+                      - slot: asyncApiAdapterByChannel
+                        template: Probe.txt.hbs
+                        target: "probe/{{consumerServiceInterfaceName}}.txt"
+                """);
+        Files.writeString(set.resolve("Probe.txt.hbs"), "suffix={{generator.consumerServiceSuffix}} listeners={{generator.implementEventListeners}}");
+        new MainGenerator().generate(plugin(targetFolder, true).withOption("templates", set.toString()));
+
+        Path probe = targetFolder.resolve("probe/ICreateCustomerChannelConsumerService.txt");
+        Assertions.assertEquals("suffix=ConsumerService listeners=true", Files.readString(probe).trim());
+    }
+
+    @Test
     void placesAsyncApiAdaptersInTheConfiguredCoreImplementationModule(@TempDir Path targetFolder)
             throws Exception {
         Plugin plugin = plugin(targetFolder, true)

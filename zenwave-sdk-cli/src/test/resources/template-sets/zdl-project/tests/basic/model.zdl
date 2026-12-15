@@ -1,0 +1,36 @@
+config {
+    basePackage "io.example"
+}
+
+apis {
+    openapi(provider) CustomerOpenAPI {
+        uri "openapi.yml"
+    }
+    asyncapi(provider) CustomerEventsAPI {
+        uri "classpath:io/zenwave360/sdk/resources/asyncapi/v3/customer-address.yml"
+    }
+}
+
+enum CustomerStatus { ACTIVE, INACTIVE }
+
+input CustomerInput {
+    name String required
+    tags String[]
+}
+
+output CustomerSummary { name String }
+
+@aggregate
+entity Customer {
+    username String required
+    email String required
+    age Integer
+    created Instant
+    status CustomerStatus
+}
+
+service CustomerService for (Customer) {
+    @asyncapi({api: CustomerEventsAPI, operationId: "doCreateCustomer"})
+    createCustomer(CustomerInput) Customer
+    getCustomer(id) Customer?
+}

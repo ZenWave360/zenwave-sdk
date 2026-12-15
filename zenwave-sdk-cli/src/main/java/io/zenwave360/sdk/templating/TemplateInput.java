@@ -10,6 +10,8 @@ public class TemplateInput {
     private String mimeType;
     private Function<Map<String, Object>, Boolean> skip;
     private boolean skipOverwrite = false;
+    /** Copied verbatim: the template location is read as bytes, not rendered nor formatted (target is still rendered). */
+    private boolean raw = false;
 
     public TemplateInput() {}
 
@@ -29,6 +31,8 @@ public class TemplateInput {
         this.targetFile = templateInput.targetFile;
         this.mimeType = templateInput.mimeType;
         this.skip = templateInput.skip;
+        this.skipOverwrite = templateInput.skipOverwrite;
+        this.raw = templateInput.raw;
     }
 
     public String getTemplateLocation() {
@@ -45,6 +49,10 @@ public class TemplateInput {
 
     public boolean isSkipOverwrite() {
         return skipOverwrite;
+    }
+
+    public boolean isRaw() {
+        return raw;
     }
 
     public String getMimeType() {
@@ -78,6 +86,11 @@ public class TemplateInput {
 
     public TemplateInput withSkipOverwrite(boolean overwrite) {
         this.skipOverwrite = overwrite;
+        return this;
+    }
+
+    public TemplateInput withRaw(boolean raw) {
+        this.raw = raw;
         return this;
     }
 }

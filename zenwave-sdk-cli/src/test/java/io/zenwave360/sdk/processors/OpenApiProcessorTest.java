@@ -37,4 +37,37 @@ public class OpenApiProcessorTest {
         }
     }
 
+    @Test
+    public void pathLevelSummaryDescriptionAndParametersAreNotOperations(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Path file = dir.resolve("openapi.yml");
+        java.nio.file.Files.writeString(file, """
+                openapi: 3.0.1
+                info: { title: t, version: 1 }
+                paths:
+                  /items/{id}:
+                    summary: item
+                    description: one item
+                    parameters:
+                      - { name: id, in: path, required: true, schema: { type: string } }
+                    get:
+                      operationId: getItem
+                      parameters:
+                        - { name: q, in: query, schema: { type: string } }
+                      responses: { "200": { description: ok } }
+                    delete:
+                      operationId: deleteItem
+                      responses: { "204": { description: ok } }
+                """);
+        Map<String, Object> model = new DefaultYamlParser().withApiFile(file.toUri()).parse();
+        Model processed = (Model) new OpenApiProcessor().process(model).get("api");
+
+        Map<String, Object> pathItem = JSONPath.get(processed, "$.paths['/items/{id}']");
+        Assertions.assertEquals("item", pathItem.get("summary"));
+        Assertions.assertFalse(pathItem.containsKey("parameters"));
+        Assertions.assertEquals(List.of("q", "id"), JSONPath.get(pathItem, "$.get.parameters[*].name"));
+        Assertions.assertEquals(List.of("id"), JSONPath.get(pathItem, "$.delete.parameters[*].name"));
+        Assertions.assertEquals("/items/{id}", JSONPath.get(pathItem, "$.get.x--path"));
+        Assertions.assertEquals("delete", JSONPath.get(pathItem, "$.delete.x--httpVerb"));
+    }
+
 }

@@ -77,7 +77,7 @@ Use these essential configuration options to get the generator running quickly:
 
 - **inputSpec**: Path or URL for the AsyncAPI specification
 - **role**: `provider` (default) or `client`
-- **templates**: `SpringCloudStream` (default) or `SpringKafka`
+- **templates**: `SpringCloudStream` (default), `SpringKafka` or a template set (folder, `.zip`, `classpath:`, `https://`) to customize generated files without Java: see [Template sets: AsyncAPI generator](../backend-application-default/TEMPLATE-SETS.md#asyncapi-generator)
 - **modelPackage**: Java package for generated DTOs (required for JSON Schema)
 - **producerApiPackage**: Java package for producer interfaces (provider role)
 - **consumerApiPackage**: Java package for consumer interfaces (client role)

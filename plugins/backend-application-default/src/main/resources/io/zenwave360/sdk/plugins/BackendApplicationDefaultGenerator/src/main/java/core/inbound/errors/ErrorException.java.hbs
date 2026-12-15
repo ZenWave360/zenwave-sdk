@@ -1,0 +1,30 @@
+package {{layout.inboundErrorsPackage}};
+
+/**
+ * Error {{error.name}} of the service methods{{#if error.output}}, carrying its <code>{{error.name}}</code> output{{/if}}.
+ */
+public class {{error.exceptionName}} extends RuntimeException {
+{{#if error.output}}
+
+    private final {{layout.inboundDtosPackage}}.{{error.outputEntity.className}} error;
+
+    public {{error.exceptionName}}({{layout.inboundDtosPackage}}.{{error.outputEntity.className}} error) {
+        this(error, "{{error.name}}");
+    }
+
+    /** {@code message}: the Problem Details {@code detail} in the HTTP response. */
+    public {{error.exceptionName}}({{layout.inboundDtosPackage}}.{{error.outputEntity.className}} error, String message) {
+        super(message);
+        this.error = error;
+    }
+
+    public {{layout.inboundDtosPackage}}.{{error.outputEntity.className}} getError() {
+        return error;
+    }
+{{else}}
+
+    public {{error.exceptionName}}(String message) {
+        super(message);
+    }
+{{/if}}
+}

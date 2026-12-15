@@ -103,7 +103,7 @@ paths:{{#unless zdlModel.hasPaths}} {}{{/unless}}
       responses:
         "{{httpResponseStatus operation}}":
           description: "OK"
-          {{~#if operation.serviceMethod.options.filedownload}}
+          {{~#if (or operation.serviceMethod.options.filedownload operation.isBinaryResponse)}}
           headers:
             Content-Disposition:
               description: "Controls file download behavior. Values: 'inline' (display in browser) or 'attachment; filename=example.pdf' (download file)"
@@ -114,12 +114,32 @@ paths:{{#unless zdlModel.hasPaths}} {}{{/unless}}
               schema:
                 type: string
                 format: binary
+          {{~else if operation.responseSchema}}
+          content:
+            application/json:
+              schema:
+{{{operation.responseSchema}}}
           {{~else if operation.responseBody}}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/{{operation.responseBody}}{{responseBodyCollectionSuffix operation}}"
           {{~/if}}
+        {{~#each operation.errorResponses as |errorResponse|}}
+        "{{errorResponse.status}}":
+          description: "{{errorResponse.description}}"
+          content:
+            application/problem+json:
+              schema:
+                {{~#if (eq errorResponse.refs.length 1)}}
+                $ref: "{{errorResponse.refs.[0]}}"
+                {{~else}}
+                oneOf:
+                  {{~#each errorResponse.refs as |ref|}}
+                  - $ref: "{{ref}}"
+                  {{~/each}}
+                {{~/if}}
+        {{~/each}}
     {{~/each}}
   {{~/each}}
   {{~/if}}

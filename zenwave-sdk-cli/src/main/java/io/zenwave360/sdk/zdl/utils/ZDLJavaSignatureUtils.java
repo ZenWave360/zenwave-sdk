@@ -279,7 +279,8 @@ public class ZDLJavaSignatureUtils {
 
     public static String methodReturnType(Map method) {
         var methodName = (String) method.get("name");
-        var returnType = method.get("returnType");
+        // spec:dsl-kotlin/command-outcomes#co-r13: a primitive return type is generated as its wrapper
+        var returnType = ZDLCommandResultUtils.javaReturnType((String) method.get("returnType"));
         var returnTypeIsArray = (Boolean) method.getOrDefault("returnTypeIsArray", false);
         if (returnType == null) {
             return "void";

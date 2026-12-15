@@ -1,0 +1,9 @@
+name: zdl-project-openapi
+description: ZdlProjectPlugin OpenAPI slots (tests)
+generators:
+  zdl-project:
+    templates:
+      - { slot: openApiByApi, template: templates/api.txt, target: "api/{{api.name}}.txt" }
+      - { slot: openApiByService, template: templates/service.txt, target: "services/{{groupName}}.txt" }
+      - { slot: openApiByOperation, template: templates/operation.txt, target: "ops/{{operation.operationId}}.txt" }
+      - { slot: openApiBySchema, template: templates/schema.txt, target: "schemas/{{schemaName}}.txt" }

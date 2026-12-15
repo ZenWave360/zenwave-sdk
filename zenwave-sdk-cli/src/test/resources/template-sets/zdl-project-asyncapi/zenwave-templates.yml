@@ -1,0 +1,7 @@
+name: zdl-project-asyncapi
+description: ZdlProjectPlugin set with AsyncAPI adapter slots (tests)
+generators:
+  zdl-project:
+    templates:
+      - { slot: asyncApiAdapterByApi, template: templates/api.txt, target: "adapters/{{apiId}}/Mappings.txt" }
+      - { slot: asyncApiAdapterByChannel, template: templates/channel.txt, target: "adapters/{{apiId}}/{{consumerServiceName}}.txt" }

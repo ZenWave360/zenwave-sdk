@@ -64,7 +64,15 @@ public class ProjectTemplates {
                 }
             }
         }
+        options.putAll(additionalDocumentedOptions);
         return options;
+    }
+
+    /** Options without a Java field (e.g. declared by a template set manifest), merged into {@link #getDocumentedOptions()}. */
+    private final Map<String, Object> additionalDocumentedOptions = new LinkedHashMap<>();
+
+    public void addDocumentedOption(String name, Object value) {
+        additionalDocumentedOptions.put(name, value);
     }
 
     /**
@@ -111,8 +119,17 @@ public class ProjectTemplates {
     public List<TemplateInput> outputTemplates = new ArrayList<>();
     public List<TemplateInput> serviceTemplates = new ArrayList<>();
 
+    /**
+     * Applied once per distinct error of the service methods, with {@code error}:
+     * {@code {name, output, exceptionName, outputEntity}} (spec:dsl-kotlin/command-outcomes#co-r12).
+     */
+    public List<TemplateInput> errorTemplates = new ArrayList<>();
+
     /** Applied once per {@code @listener} group (one group per referenced zdl api, one per service for same-module bindings). */
     public List<TemplateInput> listenersByApiTemplates = new ArrayList<>();
+
+    /** Applied once per {@code @listener} binding (one per consumed event and method), with its {@code listenerGroup}. */
+    public List<TemplateInput> listenerTemplates = new ArrayList<>();
 
     /** Applied once per referenced AsyncAPI after its consumer mappings have been planned. */
     public List<TemplateInput> asyncApiAdapterByApiTemplates = new ArrayList<>();

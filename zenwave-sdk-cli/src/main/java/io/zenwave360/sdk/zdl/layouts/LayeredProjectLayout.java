@@ -51,6 +51,7 @@ public class LayeredProjectLayout extends ProjectLayout {
         // inbound services / primary ports
         inboundPackage = "{{moduleBasePackage}}.service";
         inboundDtosPackage = "{{moduleBasePackage}}.service.dtos";
+        inboundErrorsPackage = "{{inboundPackage}}.errors";
 
         // outbound / secondary ports
         outboundPackage = "{{moduleBasePackage}}.repository";

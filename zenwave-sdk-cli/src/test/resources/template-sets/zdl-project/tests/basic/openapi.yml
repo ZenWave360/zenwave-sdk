@@ -1,0 +1,81 @@
+openapi: 3.0.1
+info:
+  title: customers
+  version: 0.0.1
+paths:
+  /customers:
+    post:
+      operationId: createCustomer
+      tags: [Customer]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerInput"
+      responses:
+        "201":
+          description: created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+  /customers/{id}:
+    get:
+      operationId: getCustomer
+      tags: [Customer]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [Orders]
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+    post:
+      operationId: placeOrder
+      tags: [Orders]
+      responses:
+        "201":
+          description: created
+  /health:
+    get:
+      operationId: health
+      responses:
+        "200":
+          description: ok
+components:
+  schemas:
+    Customer:
+      type: object
+      properties:
+        name: { type: string }
+        status: { $ref: "#/components/schemas/CustomerStatus" }
+    CustomerInput:
+      type: object
+      properties:
+        name: { type: string }
+    CustomerStatus:
+      type: string
+      enum: [ACTIVE, INACTIVE]
+    CustomerSummaryDto:
+      type: object
+      properties:
+        name: { type: string }
+    Order:
+      type: object
+      properties:
+        id: { type: string }

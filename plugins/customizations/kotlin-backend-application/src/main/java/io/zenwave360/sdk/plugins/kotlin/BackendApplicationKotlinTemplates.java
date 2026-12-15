@@ -162,6 +162,9 @@ public class BackendApplicationKotlinTemplates extends ProjectTemplates {
 
         this.addTemplate(this.serviceTemplates, "src/main/kotlin", "core/inbound/Service.kt",
                 layoutNames.inboundPackage, "{{service.name}}.kt", KOTLIN, null, false);
+        // spec:dsl-kotlin/command-outcomes#co-r12: package from layout.inboundErrorsPackage (CO-Q1)
+        this.addTemplate(this.errorTemplates, "src/main/kotlin", "core/inbound/errors/ErrorException.kt",
+                "{{asPackageFolder layout.inboundErrorsPackage}}", "{{error.exceptionName}}.kt", KOTLIN, null, false);
         this.addTemplate(this.serviceTemplates, "src/main/kotlin", "core/implementation/{{style}}/ServiceImpl.kt",
                 layoutNames.coreImplementationPackage, "{{service.name}}Impl.kt", KOTLIN, null, true);
         this.addTemplate(this.listenersByApiTemplates, "src/main/kotlin", "adapters/events/EventListeners.kt",

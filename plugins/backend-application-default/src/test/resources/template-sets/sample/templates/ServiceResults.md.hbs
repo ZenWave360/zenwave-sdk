@@ -1,0 +1,12 @@
+# {{service.name}} results
+{{~#each service.methods as |method|}}
+
+## {{method.name}}
+returns: {{#if method.returnType}}{{method.returnType}}{{#if method.returnTypeIsOptional}}?{{/if}}{{#if (isPrimitiveReturnType method)}} (primitive){{/if}}{{else}}void{{/if}}
+{{~#each (methodErrors method) as |error|}}
+- throws {{error.exceptionName}} ({{exceptionClassName error.name}}){{#if error.output}} with {{error.name}}{{/if}}{{#if error.commit}}, commits{{/if}}
+{{~/each}}
+{{~#if method.commitOn}}
+commitOn: {{#joinWithTemplate (commitOnExceptions method) delimiter=", " as |exception|}}{{exception}}{{/joinWithTemplate}}
+{{~/if}}
+{{~/each}}

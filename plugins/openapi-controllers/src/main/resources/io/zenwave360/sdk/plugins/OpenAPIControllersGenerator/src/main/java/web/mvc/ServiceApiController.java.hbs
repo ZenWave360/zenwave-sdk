@@ -90,6 +90,25 @@ public class {{serviceName}}ApiController implements {{serviceName}}Api {
         var {{{asInstanceName methodReturnType}}}Page = {{TODO}} {{asInstanceName serviceMethod.serviceName}}.{{serviceMethodCall}};
         var responseDTO = mapper.as{{responseEntityName}}({{{asInstanceName methodReturnType}}}Page);
         return ResponseEntity.status({{statusCode}}).body(responseDTO);
+    {{~else if isBlobResponse ~}}
+        var bytes = {{TODO}} {{asInstanceName serviceMethod.serviceName}}.{{serviceMethodCall}};
+        {{~#if returnTypeIsOptional }}
+        if (bytes.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        {{~/if}}
+        return ResponseEntity
+            .status({{statusCode}})
+            .header("Content-Disposition", "inline") // or attachment; filename=example.pdf
+            .contentType(MediaType.APPLICATION_OCTET_STREAM) // TODO: set content type
+            .body(new ByteArrayResource(bytes{{#if returnTypeIsOptional}}.get(){{/if}}));
+    {{~else if isPrimitiveResponse ~}}
+        var result = {{TODO}} {{asInstanceName serviceMethod.serviceName}}.{{serviceMethodCall}};
+        {{~#if returnTypeIsOptional }}
+        return result.map(value -> ResponseEntity.status({{statusCode}}).body(value)).orElseGet(() -> ResponseEntity.notFound().build());
+        {{~else}}
+        return ResponseEntity.status({{statusCode}}).body(result);
+        {{~/if}}
     {{~else isResponseArray ~}}
         var {{methodReturnTypeInstance}} = {{TODO}} {{asInstanceName serviceMethod.serviceName}}.{{serviceMethodCall}};
         var responseDTO = mapper.as{{responseDtoName}}List({{methodReturnTypeInstance}});

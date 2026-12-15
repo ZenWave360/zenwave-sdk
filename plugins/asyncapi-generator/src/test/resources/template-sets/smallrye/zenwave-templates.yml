@@ -1,0 +1,52 @@
+name: smallrye-like
+description: SmallRye-like AsyncAPI templates (test fixture, after zenwave-quarkus SmallRyeTemplates)
+generators:
+  # default section: plugin id of AsyncAPIGeneratorPlugin; no extends = empty base (shared/... from the SDK classpath)
+  asyncapi-generator:
+    options:
+      style: { type: enum, values: [imperative, reactive], default: imperative, description: Consumer programming style }
+      producerImplementationPackage: { type: string, description: Package of the producer implementation (default producerApiPackage) }
+    templates:
+      - slot: producer
+        template: shared/producer/mocks/EventsProducerInMemoryContext.java
+        target: "src/test/java/{{asPackageFolder producerApiPackage}}/EventsProducerInMemoryContext.java"
+      - slot: producerByService
+        template: shared/producer/IProducer.java
+        target: "src/main/java/{{asPackageFolder producerApiPackage}}/{{producerInterfaceName serviceName operationRoleType}}.java"
+      - slot: producerByService
+        template: smallrye/producer/Producer.java
+        target: "src/main/java/{{#if producerImplementationPackage}}{{asPackageFolder producerImplementationPackage}}{{else}}{{asPackageFolder producerApiPackage}}{{/if}}/{{producerClassName serviceName operationRoleType}}.java"
+      - slot: consumerByChannel
+        template: shared/consumer/imperative/IServiceByChannel.java
+        target: "src/main/java/{{asPackageFolder consumerApiPackage}}/{{consumerServiceInterfaceName (camelCase channelName)}}.java"
+        when: "{{eq style 'imperative'}}"
+      - slot: consumerByChannel
+        template: shared/consumer/reactive/IServiceByChannel.java
+        target: "src/main/java/{{asPackageFolder consumerApiPackage}}/{{consumerServiceInterfaceName (camelCase channelName)}}.java"
+        when: "{{eq style 'reactive'}}"
+      - slot: consumerByChannel
+        template: smallrye/consumer/imperative/Consumer.java
+        target: "src/main/java/{{asPackageFolder consumerApiPackage}}/{{consumerName (camelCase channelName)}}.java"
+        when: "{{eq style 'imperative'}}"
+      - slot: consumerByChannel
+        template: smallrye/consumer/reactive/Consumer.java
+        target: "src/main/java/{{asPackageFolder consumerApiPackage}}/{{consumerName (camelCase channelName)}}.java"
+        when: "{{eq style 'reactive'}}"
+  # extends a built-in Java base (constructor takes the generator), replacing its producer implementation
+  kafka-smallrye:
+    plugin: io.zenwave360.sdk.plugins.AsyncAPIGeneratorPlugin
+    extends: SpringKafkaTemplates
+    options:
+      producerImplementationPackage: { type: string }
+    remove: [ "kafka/producer/outbox/none/Producer.java" ]
+    templates:
+      - slot: producerByService
+        template: smallrye/producer/Producer.java
+        target: "src/main/java/{{#if producerImplementationPackage}}{{asPackageFolder producerImplementationPackage}}{{else}}{{asPackageFolder producerApiPackage}}{{/if}}/{{producerClassName serviceName operationRoleType}}.java"
+  # formatters.JAVA: default of the formatter option (AsyncAPIGeneratorPlugin default: spring); explicit user option wins
+  palantir:
+    plugin: io.zenwave360.sdk.plugins.AsyncAPIGeneratorPlugin
+    extends: SpringKafkaTemplates
+    formatters:
+      JAVA: palantir
+    templates: []

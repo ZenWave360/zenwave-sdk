@@ -33,6 +33,9 @@ public final class ServiceMethodBodyPlanner {
         MethodBodyCase bodyCase;
         if (isAsync) {
             bodyCase = MethodBodyCase.ASYNC_DELEGATE;
+        } else if (hasReturnType && returnEntity == null) {
+            // not an entity, aggregate, input, output or enum: a standard field type
+            bodyCase = MethodBodyCase.PRIMITIVE_RETURN;
         } else if (hasEntity && hasFromTransition && !hasId && hasReturnType && isOptional) {
             // from-transition without id: entities come from a TODO CUSTOM_REQUIRED lookup, never findAll/new instance
             bodyCase = MethodBodyCase.ENTITY_TRANSITION_LOOKUP_OPTIONAL;

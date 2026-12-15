@@ -1,0 +1,8 @@
+plugin: asyncapi-generator
+apiFile: asyncapi.yml
+role: provider
+modelPackage: io.example.api.model
+producerApiPackage: io.example.api.producer
+consumerApiPackage: io.example.api.consumer
+producerImplementationPackage: io.example.infra.events
+style: imperative

@@ -14,6 +14,8 @@ import com.jayway.jsonpath.JsonPath;
 
 import io.zenwave360.sdk.doc.DocumentedOption;
 import io.zenwave360.sdk.parsers.Model;
+import io.zenwave360.sdk.processors.OpenApiProcessor;
+import io.zenwave360.sdk.utils.JSONPath;
 
 public abstract class AbstractOpenAPIGenerator extends Generator {
 
@@ -75,8 +77,24 @@ public abstract class AbstractOpenAPIGenerator extends Generator {
         return this.openApiModelPackage.replaceAll("\\.", "/");
     }
 
+    /** Operations of all path items: HTTP-method keys only (path-level summary, description, parameters... are skipped). */
+    protected List<Map<String, Object>> pathOperations(Model apiModel) {
+        List<Map<String, Object>> operations = new ArrayList<>();
+        Map<String, Object> paths = JSONPath.get(apiModel, "$.paths", Map.of());
+        for (Object pathItem : paths.values()) {
+            if (pathItem instanceof Map<?, ?> pathItemMap) {
+                pathItemMap.forEach((key, value) -> {
+                    if (OpenApiProcessor.HTTP_METHODS.contains(key) && value instanceof Map<?, ?> operation) {
+                        operations.add((Map<String, Object>) operation);
+                    }
+                });
+            }
+        }
+        return operations;
+    }
+
     public List<Map<String, Object>> getOperationsByOperationIds(Model apiModel, List<String> operationIds) {
-        List<Map<String, Object>> operations = JsonPath.read(apiModel, "$.paths[*].*");
+        List<Map<String, Object>> operations = pathOperations(apiModel);
         return operationIds.stream().map(operationId -> operations.stream()
                 .filter(operation -> operation.get("operationId").equals(operationId)).findFirst().orElse(Map.of("operationId", operationId)))
                 .toList();
@@ -84,7 +102,7 @@ public abstract class AbstractOpenAPIGenerator extends Generator {
 
     public Map<String, List<Map<String, Object>>> getOperationsGroupedByTag(Model apiModel, OperationType... operationTypes) {
         Map<String, List<Map<String, Object>>> operationsByTag = new HashMap<>();
-        List<Map<String, Object>> operations = JsonPath.read(apiModel, "$.paths[*].*");
+        List<Map<String, Object>> operations = pathOperations(apiModel);
         for (Map<String, Object> operation : operations) {
             if (matchesFilters(operation, operationTypes)) {
                 String tag = (String) ObjectUtils.firstNonNull(operation.get("x--normalizedTagName"), "Default");

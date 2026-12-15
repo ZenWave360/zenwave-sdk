@@ -7,6 +7,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import io.zenwave360.jsonrefparser.AuthenticationValue;
+import io.zenwave360.sdk.templating.sets.TemplateSetReference;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.plugin.AbstractMojo;
@@ -119,6 +120,7 @@ public class GeneratorMojo extends AbstractMojo {
             if (StringUtils.isNotBlank(configKeyValueOptions)) {
                 options.putAll(buildConfigOptions(configKeyValueOptions));
             }
+            resolveTemplateSetLocation(options);
 
             URLClassLoader projectClassLoader = null;
             if(includeProjectClasspath) {
@@ -155,6 +157,19 @@ public class GeneratorMojo extends AbstractMojo {
             e.printStackTrace();
             getLog().error(e);
             throw new MojoExecutionException("Code generation failed. See above for the full exception.");
+        }
+    }
+
+    /** Relative template set folder/zip in the 'templates' option: resolved against the project basedir. */
+    private void resolveTemplateSetLocation(Map<String, Object> options) {
+        if (options.get("templates") instanceof String templates && project.getBasedir() != null) {
+            try {
+                TemplateSetReference.parse(templates, project.getBasedir().toPath())
+                        .filter(reference -> reference.kind() == TemplateSetReference.Kind.FOLDER || reference.kind() == TemplateSetReference.Kind.ZIP)
+                        .ifPresent(reference -> options.put("templates", reference.toOptionValue()));
+            } catch (RuntimeException e) {
+                // not a set relative to basedir: left as is (resolved against the working directory, reported there)
+            }
         }
     }
 

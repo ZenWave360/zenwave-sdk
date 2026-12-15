@@ -1,4 +1,6 @@
-{{~#if method.options.get}}
+{{~#if method.commitOn}}
+    @Transactional({{#if method.options.get}}readOnly = true, {{/if}}noRollbackFor = [{{#joinWithTemplate (commitOnExceptions method) delimiter=", " as |exception|}}{{exception}}::class{{/joinWithTemplate}}])
+{{~else if method.options.get}}
     @Transactional(readOnly = true)
 {{~/if}}
 {{~#if method.options.async}}

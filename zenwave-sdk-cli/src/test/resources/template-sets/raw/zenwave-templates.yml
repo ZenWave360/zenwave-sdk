@@ -1,0 +1,6 @@
+name: raw-classpath
+generators:
+  g:
+    templates:
+      - { slot: single, template: files/verbatim.txt, target: "out/{{name}}.txt", raw: true }
+      - { slot: single, template: assets/logo.png, target: "assets/{{name}}.png", raw: true }
