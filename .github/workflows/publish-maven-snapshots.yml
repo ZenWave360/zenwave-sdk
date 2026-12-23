@@ -29,15 +29,11 @@ jobs:
         ./plugins/asyncapi-spring-cloud-streams3/target/site/jacoco/jacoco.csv
         ./plugins/avro-schema-compiler/target/site/jacoco/jacoco.csv
         ./plugins/asyncapi-generator/target/site/jacoco/jacoco.csv
-        ./plugins/java-to-jdl/target/site/jacoco/jacoco.csv
-        ./plugins/java-to-asyncapi/target/site/jacoco/jacoco.csv
         ./plugins/backend-application-default/target/site/jacoco/jacoco.csv
         ./plugins/openapi-controllers/target/site/jacoco/jacoco.csv
         ./plugins/zdl-to-openapi/target/site/jacoco/jacoco.csv
-        ./plugins/jdl-to-asyncapi/target/site/jacoco/jacoco.csv
         ./plugins/zdl-to-asyncapi/target/site/jacoco/jacoco.csv
-        ./plugins/zdl-to-markdown/target/site/jacoco/jacoco.csv
-        ./plugins/dsl-docs/target/site/jacoco/jacoco.csv
+        ./plugins/legacy-plugins/target/site/jacoco/jacoco.csv
         ./plugins/openapi-spring-webtestclient/target/site/jacoco/jacoco.csv
         ./plugins/openapi-karate/target/site/jacoco/jacoco.csv
         ./plugins/asyncapi-ops/target/site/jacoco/jacoco.csv

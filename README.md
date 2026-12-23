@@ -135,10 +135,10 @@ Refer to individual plugin's documentation for more information:
 | [OpenAPI to Spring WebTestClient](./plugins/openapi-spring-webtestclient/README.md)      | OpenAPI to Spring WebTestClient                                  | OpenAPI                  |
 | [ZDL to OpenAPI](./plugins/zdl-to-openapi/README.md)                                     | ZDL to OpenAPI and OpenAPI to ZDL                                | ZDL, OpenAPI             |
 | [ZDL to AsyncAPI](./plugins/zdl-to-asyncapi/README.md)                                   | ZDL to AsyncAPI                                                  | ZDL, AsyncAPI            |
-| [ZDL to Markdown](./plugins/zdl-to-markdown/README.md)                                   | ZDL to Markdown                                                  | ZDL                      |
-| [DslDocs](./plugins/dsl-docs/README.md)                                                   | Multi-page Markdown documentation with Mermaid diagrams          | ZDL, ZFL, OpenAPI, AsyncAPI |
-| [Java 2 JDL Reverse Engineering](./plugins/java-to-jdl/README.md)                        | Java 2 JDL Reverse Engineering                                   | Java, JDL                |
-| [Java 2 AsyncAPI Reverse Engineering](./plugins/java-to-asyncapi/README.md)              | Java 2 AsyncAPI Reverse Engineering                              | Java                     |
+| [ZDL to Markdown](./plugins/legacy-plugins/README.md)                                   | ZDL to Markdown                                                  | ZDL                      |
+| [DslDocs](./plugins/legacy-plugins/README.md)                                                   | Multi-page Markdown documentation with Mermaid diagrams          | ZDL, ZFL, OpenAPI, AsyncAPI |
+| [Java 2 JDL Reverse Engineering](./plugins/legacy-plugins/README.md)                        | Java 2 JDL Reverse Engineering                                   | Java, JDL                |
+| [Java 2 AsyncAPI Reverse Engineering](./plugins/legacy-plugins/README.md)              | Java 2 AsyncAPI Reverse Engineering                              | Java                     |
 | [MCP Server](./plugins/zenwave-mcp-server/README.md)                                     | ZenWave MCP Server                                               | ZDL                      |
 
 # ZenWave SDK Documentation
