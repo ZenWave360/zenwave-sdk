@@ -2,6 +2,7 @@ package io.zenwave360.sdk.plugins;
 
 import io.zenwave360.sdk.MainGenerator;
 import io.zenwave360.sdk.Plugin;
+import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
@@ -169,6 +171,20 @@ class MinimalUpdateTest {
         Assertions.assertArrayEquals(original, Files.readAllBytes(order));
         Assertions.assertEquals(baseline, Files.getLastModifiedTime(order));
         Assertions.assertEquals(before, projectDirectories());
+    }
+
+    @Test
+    void should_preserve_generation_error_when_cleanup_also_fails() throws Exception {
+        Files.writeString(api, Files.readString(api).replace("$ref: 'receipt.json'", "type: object"));
+        IOException cleanupFailure = new IOException("cleanup failed");
+
+        try (MockedStatic<FileUtils> fileUtils = Mockito.mockStatic(FileUtils.class, Mockito.CALLS_REAL_METHODS)) {
+            fileUtils.when(() -> FileUtils.deleteDirectory(Mockito.any(File.class))).thenThrow(cleanupFailure);
+            RuntimeException error = Assertions.assertThrows(RuntimeException.class, this::generate);
+
+            Assertions.assertTrue(error.getCause().getMessage().contains("External JSON Schema root has no original reference"));
+            Assertions.assertArrayEquals(new Throwable[]{cleanupFailure}, error.getCause().getSuppressed());
+        }
     }
 
     @Test

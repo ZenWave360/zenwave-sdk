@@ -131,7 +131,7 @@ public class AsyncApiJsonSchema2PojoGenerator extends AbstractAsyncapiGenerator 
             throw new IOException("minimalUpdate requires a source directory below the filesystem root");
         }
         Path staging = Files.createTempDirectory(output.getParent(), ".zenwave-");
-        try {
+        try (StagingDirectory ignored = new StagingDirectory(staging)) {
             targetSourceFolder = staging.toFile();
             generate(apiModel, messages);
             try (Stream<Path> paths = Files.walk(staging)) {
@@ -141,7 +141,13 @@ public class AsyncApiJsonSchema2PojoGenerator extends AbstractAsyncapiGenerator 
             }
         } finally {
             targetSourceFolder = destination;
-            FileUtils.deleteDirectory(staging.toFile());
+        }
+    }
+
+    private record StagingDirectory(Path path) implements AutoCloseable {
+        @Override
+        public void close() throws IOException {
+            FileUtils.deleteDirectory(path.toFile());
         }
     }
 

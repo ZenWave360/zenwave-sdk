@@ -28,6 +28,7 @@ Enable DEBUG logging for `AsyncApiJsonSchema2PojoGenerator` to see which files w
 The parent directory must be writable. The plugin attempts an atomic move for each file.
 If the filesystem does not support atomic moves, the plugin retries with a regular move that can replace an existing file.
 Other move errors and failed retries stop the build. Earlier updates remain in place.
+Replacing a changed file can change its permissions or ACL; a symbolic link at that file path is replaced rather than followed.
 
 A clean build removes obsolete models only if the build cleans the generated source directory.
 With `targetFolder=.` and the default `sourceFolder=src/main/java`, remove obsolete generated files individually.
