@@ -1,5 +1,9 @@
 ## What's Changed in 2.12.0
 
+### AsyncAPI JSON Schema: incremental builds
+
+- Set `minimalUpdate=true` to preserve unchanged generated files and avoid unnecessary recompilation. Changed and new files are updated; obsolete files are left untouched.
+
 ### Backend: creation from `@transition(to)`
 
 - A service method with `@transition(to: X)` and no `from`, no id, returning the entity (singular, not Optional) is generated as a creation (Java and Kotlin): input mapped onto a new entity, lifecycle field set to `X`, `repository.save`, then events. With several `to` states a `TODO CUSTOM_REQUIRED` picks one. Optional returns are not creations and keep the previous body.
