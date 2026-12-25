@@ -1,8 +1,8 @@
 package io.zenwave360.sdk.lint;
 
 /**
- * A lint check over a parsed ZDL or ZFL model. Implementations report findings through {@link LintContext#report} and never
- * print: the {@code LintPlugin} chain writes the single report.
+ * A lint check over a parsed ZDL or ZFL model, or an event model. Implementations report findings through
+ * {@link LintContext#report} and never print: the {@code LintPlugin} chain writes the single report.
  *
  * <p>Linters are listed by class name in the {@code linters} option of {@code LintPlugin} and are loaded from the
  * project classpath, so custom linters can ship in their own jars. They need a public no-args constructor.

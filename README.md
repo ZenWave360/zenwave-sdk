@@ -34,7 +34,7 @@ ZenWave SDK is a configurable and extensible toolkit for **Domain Driven Design 
   - [Features / Roadmap](#features--roadmap)
   - [Building from source](#building-from-source)
   - [Usage](#usage)
-    - [Lint ZDL models](#lint-zdl-models)
+    - [Lint ZDL, ZFL and event models](#lint-zdl-zfl-and-event-models)
     - [Generate documentation](#generate-documentation)
 
 ## JBang Instalation
@@ -218,20 +218,29 @@ mvn clean install
 
 ## Usage
 
-### Lint ZDL and ZFL models
+### Lint ZDL, ZFL and event models
 
-Lint is a regular plugin, with deterministic output for terminals, agents, and CI. One ZDL or ZFL file per run:
+Lint is a regular plugin, with deterministic output for terminals, agents, and CI. One file per run:
 
 ```shell
 jbang zw -p Lint zdlFile=<file.zdl> [format=text|json|sarif] [output=<file>] [strict=true]                  [root=<dir>] [linters=<Linter,...>]
 jbang zw -p Lint zflFile=<file.zfl> [same options]
+jbang zw -p Lint eventModelFile=<file> [zdlFiles=<file|folder,...>] [zflFiles=<file|folder,...>] [same options]
 ```
 
 For a ZFL file, the ZDL of each system is read from its `@zdl("...")`, relative to the ZFL file. The lint checks the
-flow alone, then against those ZDLs, and then runs the model checker: it explores every order in which events and
+flow alone, then against those ZDLs, with a warning for each service, command or event that a ZDL lacks
+(`zfl.zdl.*`), and then runs the model checker: it explores every order in which events and
 timers can happen and warns about stuck flows, wrong end states and states never reached (`zfl.explore.*`). Each of
 those findings lists the steps that lead to it; JSON adds them as `trace`, and as a Mermaid sequence diagram in
 `mermaid`. They are warnings, so they fail the run only with `strict=true`.
+
+An event model is a Markdown file with Mermaid event models in its fences (`.md`), a Mermaid file (`.mmd`, `.mermaid`)
+or an Emlang file (`.em.yaml`, `.em.yml`). The lint checks its commands, events, views and data against the ZDLs, and
+the ZFLs tell which event comes from which command across a flow. Without `zdlFiles` or `zflFiles`, it takes the ones
+under the working directory, without hidden and generated folders; the files that you name are always taken. JSON
+findings have the `format` they were written in. A file without an event model has no findings, and the text report
+says so.
 
 Run `jbang zw -p Lint -h` for all options; like any plugin they can also be set in a zenwave-scripts `.zw` plugin block.
 
@@ -254,7 +263,7 @@ added with `--deps`. The default set is: `ZdlProblemsLinter` (syntax and semanti
 lifecycle/transition states), `ZdlReferencesLinter` (unresolvable `zdl`/`asyncapi` clients), `ZdlCallsLinter`
 (`@calls` targets) and `ZdlListenerLinter` (`@listener` events, mixed `@asyncapi`/`@listener` bindings and
 required-input data-lineage warnings); for ZFL files, `ZflProblemsLinter`, `ZflSystemsLinter` and
-`ZflModelCheckerLinter`. Each linter runs only on its kind of file. Syntax errors are reported as a single problem and semantic linters are
+`ZflModelCheckerLinter`; for event models, `EventModelLinter`. Each linter runs only on its kind of file. Syntax errors are reported as a single problem and semantic linters are
 skipped after them. Presets are plugin subclasses of `LintPlugin` with a different default `linters` list.
 
 ### Generate documentation

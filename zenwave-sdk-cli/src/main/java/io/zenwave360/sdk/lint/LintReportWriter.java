@@ -102,6 +102,7 @@ public class LintReportWriter implements Processor {
                 report.append("    %d. %s\n".formatted(step + 1, diagnostic.trace().get(step)));
             }
         }
+        run.notes().forEach(note -> report.append(note).append('\n'));
         return report.toString();
     }
 
@@ -133,6 +134,9 @@ public class LintReportWriter implements Processor {
         value.put("message", diagnostic.message());
         if (diagnostic.modelPath() != null) {
             value.put("modelPath", diagnostic.modelPath());
+        }
+        if (diagnostic.format() != null) {
+            value.put("format", diagnostic.format());
         }
         if (!diagnostic.trace().isEmpty()) {
             value.put("trace", diagnostic.trace());
@@ -192,6 +196,9 @@ public class LintReportWriter implements Processor {
         var properties = new LinkedHashMap<String, Object>();
         if (diagnostic.modelPath() != null) {
             properties.put("modelPath", diagnostic.modelPath());
+        }
+        if (diagnostic.format() != null) {
+            properties.put("format", diagnostic.format());
         }
         if (!diagnostic.trace().isEmpty()) {
             properties.put("trace", diagnostic.trace());

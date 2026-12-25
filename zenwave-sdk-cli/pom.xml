@@ -134,6 +134,11 @@
       <artifactId>dsl-views-jvm</artifactId>
       <version>${dsl-jvm.version}</version>
     </dependency>
+    <dependency>
+      <groupId>io.zenwave360.dsl</groupId>
+      <artifactId>dsl-eventmodeling-jvm</artifactId>
+      <version>${dsl-jvm.version}</version>
+    </dependency>
 <!--    <dependency>-->
 <!--      <groupId>com.graphql-java</groupId>-->
 <!--      <artifactId>graphql-java</artifactId>-->

@@ -2,6 +2,7 @@ package io.zenwave360.sdk.lint;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -11,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -414,6 +416,250 @@ class LintPluginTest {
         assertEquals(2, lint(zdl, "zflFile=" + path(zfl)).exitCode());
     }
 
+    @Test
+    void whatAFlowUsesAndItsZdlLacksIsReportedWithItsOwnRule() throws Exception {
+        Files.createDirectory(tempDir.resolve("models"));
+        write("models/orders.zdl", ORDERS_ZDL);
+        Path model = write("flow.zfl", flow(PLACE + "    when OrderPlaced do packOrder { service Orders.OrderService emits OrderPaid }\n    end { completed: OrderPaid }\n"));
+
+        Execution normal = lintZfl(model, "format=json", "linters=ZflSystems");
+        Execution strict = lintZfl(model, "format=json", "linters=ZflSystems", "strict=true");
+
+        assertEquals(0, normal.exitCode(), normal.stderr() + normal.stdout());
+        assertEquals(1, strict.exitCode(), strict.stderr() + strict.stdout());
+        JsonNode missing = finding(normal, "zfl.zdl.command-missing");
+        assertEquals("warning", missing.path("severity").asText());
+        assertEquals("flow.zfl", missing.path("file").asText());
+        assertEquals(13, missing.path("line").asInt(), missing.toString());
+        assertTrue(missing.path("message").asText().contains("packOrder"), missing.toString());
+        assertFalse(missing.has("format"), missing.toString());
+    }
+
+    private static final String SHOP_ZDL = """
+            config { id "urn:com.acme:shop:orders" }
+            @aggregate
+            entity Order { name String required }
+            input OrderInput { name String required  notes String }
+            service OrderService for (Order) {
+                listOrders() Order[]
+                placeOrder(OrderInput) Order withEvents OrderPlaced
+            }
+            event OrderPlaced { name String }
+            """;
+
+    private static String diagram(String event) {
+        return """
+                eventmodeling
+
+                tf 01 rmo Orders.listOrders
+                tf 02 ui Customer.Shop
+                tf 03 cmd Orders.placeOrder
+                tf 04 evt Orders.%s
+                tf 05 rmo Orders.listOrders
+                """.formatted(event);
+    }
+
+    private static String fenced(String diagram) {
+        return "# Buy\n\n```mermaid\n" + diagram + "```\n";
+    }
+
+    @Test
+    void eventModelThatAgreesWithItsZdlIsClean() throws Exception {
+        write("orders.zdl", SHOP_ZDL);
+        for (Path model : List.of(write("buy.mmd", diagram("OrderPlaced")), write("buy.md", fenced(diagram("OrderPlaced"))))) {
+            Execution execution = lintEventModel(model, "zdlFiles=" + path(tempDir), "strict=true");
+
+            assertEquals(0, execution.exitCode(), execution.stderr() + execution.stdout());
+            assertEquals("", execution.stdout());
+        }
+    }
+
+    @Test
+    void eventModelFindingsHaveTheirFormatAndThePlaceInTheMarkdown() throws Exception {
+        write("orders.zdl", SHOP_ZDL);
+        Path model = write("buy.md", fenced(diagram("OrderPlacedd")));
+
+        Execution execution = lintEventModel(model, "zdlFiles=" + path(tempDir.resolve("orders.zdl")), "format=json");
+        Execution text = lintEventModel(model, "zdlFiles=" + path(tempDir.resolve("orders.zdl")));
+        Execution sarif = lintEventModel(model, "zdlFiles=" + path(tempDir.resolve("orders.zdl")), "format=sarif");
+
+        assertEquals(1, execution.exitCode(), execution.stderr() + execution.stdout());
+        assertEquals(1, json.readTree(execution.stdout()).path("diagnostics").size(), execution.stdout());
+        JsonNode missing = finding(execution, "em.event-missing");
+        assertEquals("error", missing.path("severity").asText());
+        assertEquals("mermaid", missing.path("format").asText());
+        assertEquals("buy.md", missing.path("file").asText());
+        assertEquals(9, missing.path("line").asInt());
+        String line = "tf 04 evt Orders.OrderPlacedd";
+        assertEquals("Orders.OrderPlacedd", line.substring(missing.path("column").asInt() - 1, missing.path("endColumn").asInt() - 1), missing.toString());
+        assertTrue(text.stdout().startsWith("buy.md:9:"), text.stdout());
+        assertEquals("mermaid", json.readTree(sarif.stdout()).path("runs").get(0).path("results").get(0).path("properties").path("format").asText(), sarif.stdout());
+    }
+
+    @Test
+    void eventModelWarningsFailOnlyWithStrict() throws Exception {
+        write("orders.zdl", SHOP_ZDL);
+        Path model = write("buy.em.yaml", """
+                slices:
+                  Buy:
+                    - t: Customer/Shop
+                    - c: Orders/OrderService.placeOrder
+                    - e: Orders/OrderPlaced
+                """);
+
+        Execution normal = lintEventModel(model, "zdlFiles=" + path(tempDir), "format=json");
+        Execution strict = lintEventModel(model, "zdlFiles=" + path(tempDir), "format=json", "strict=true");
+
+        assertEquals(0, normal.exitCode(), normal.stderr() + normal.stdout());
+        assertEquals(1, strict.exitCode(), strict.stderr() + strict.stdout());
+        JsonNode shown = finding(normal, "em.input-not-shown");
+        assertEquals("warning", shown.path("severity").asText());
+        assertEquals("emlang", shown.path("format").asText());
+        assertEquals(1, json.readTree(normal.stdout()).path("summary").path("warnings").asInt());
+    }
+
+    @Test
+    void aFileWithoutAnEventModelHasNoFindingsAndTheTextSaysSo() throws Exception {
+        for (Path model : List.of(write("notes.md", "# Notes\n\n```mermaid\nflowchart LR\n a-->b\n```\n"), write("other.mmd", "flowchart LR\n a-->b\n"))) {
+            Execution text = lintEventModel(model, "zdlFiles=" + path(tempDir), "strict=true");
+            Execution report = lintEventModel(model, "zdlFiles=" + path(tempDir), "format=json");
+
+            assertEquals(0, text.exitCode(), text.stderr() + text.stdout());
+            assertEquals(model.getFileName() + ": no event model in this file\n", text.stdout());
+            assertEquals(0, report.exitCode(), report.stderr() + report.stdout());
+            assertEquals(0, json.readTree(report.stdout()).path("diagnostics").size(), report.stdout());
+        }
+    }
+
+    @Test
+    void aFileThatHasToBeAnEventModelAndIsNotIsAnError() throws Exception {
+        Execution execution = lintEventModel(write("odd.em.yaml", "a: 1\n"), "zdlFiles=" + path(tempDir), "format=json");
+
+        assertEquals(1, execution.exitCode(), execution.stderr() + execution.stdout());
+        assertEquals("unknown", finding(execution, "em.format-unknown").path("format").asText());
+    }
+
+    @Test
+    void theFlowsOfTheZflFilesJoinACommandToALaterEvent() throws Exception {
+        Files.createDirectory(tempDir.resolve("models"));
+        write("models/orders.zdl", "config { id \"urn:com.acme:orders\" }\n" + ORDERS_ZDL);
+        write("place.zfl", flow(PLACE + PAY + "    end { completed: OrderPaid }\n"));
+        Path model = write("buy.mmd", "eventmodeling\ntf 01 ui Customer.Shop\ntf 02 cmd Orders.placeOrder\ntf 03 evt Orders.OrderPaid\n");
+        String zdls = "zdlFiles=" + path(tempDir.resolve("models"));
+
+        Execution without = lintEventModel(model, zdls, "zflFiles=" + path(tempDir.resolve("models")), "format=json");
+        Execution with = lintEventModel(model, zdls, "zflFiles=" + path(tempDir), "format=json");
+
+        finding(without, "em.event-not-emitted");
+        assertEquals(1, without.exitCode(), without.stdout());
+        assertEquals(0, with.exitCode(), with.stderr() + with.stdout());
+    }
+
+    @Test
+    void theFilesUnderTheWorkingFolderAreOfferedWithoutTheHiddenAndGeneratedOnes() throws Exception {
+        for (String folder : List.of("models", ".claude/copy", "target", "web/node_modules/x")) {
+            Files.createDirectories(tempDir.resolve(folder));
+            write(folder + "/orders.zdl", SHOP_ZDL);
+            write(folder + "/buy.zfl", "flow Buy { }");
+        }
+        var options = new EventModelSource.Offer(null, null, tempDir);
+        Path model = write("buy.mmd", diagram("OrderPlaced"));
+        Path copy = write(".claude/copy/buy.mmd", diagram("OrderPlaced"));
+
+        assertEquals(List.of("models/orders.zdl"), relative(options.zdls(path(model))));
+        assertEquals(List.of("models/buy.zfl"), relative(options.zfls(path(model))));
+        // the event model is inside that hidden folder
+        assertEquals(List.of(".claude/copy/orders.zdl", "models/orders.zdl"), relative(options.zdls(path(copy))));
+    }
+
+    @Test
+    void whatTheUserNamesIsAlwaysOffered() throws Exception {
+        for (String folder : List.of("target/models", "target/models/build")) {
+            Files.createDirectories(tempDir.resolve(folder));
+            write(folder + "/orders.zdl", SHOP_ZDL);
+        }
+        String model = path(write("buy.mmd", diagram("OrderPlaced")));
+
+        assertEquals(List.of("target/models/orders.zdl"), relative(new EventModelSource.Offer(List.of(path(tempDir.resolve("target/models"))), null, tempDir).zdls(model)));
+        assertEquals(List.of("target/models/build/orders.zdl"),
+                relative(new EventModelSource.Offer(List.of(path(tempDir.resolve("target/models/build/orders.zdl"))), null, tempDir).zdls(model)));
+        // a file named twice, on its own and by its folder, is one
+        assertEquals(1, new EventModelSource.Offer(List.of("target/models", "target/models/orders.zdl"), null, tempDir).zdls(model).size());
+    }
+
+    private List<String> relative(List<Path> files) {
+        assertTrue(files.stream().allMatch(Path::isAbsolute), files.toString());
+        return files.stream().map(file -> path(tempDir.toAbsolutePath().relativize(file))).toList();
+    }
+
+    @Test
+    void wrongFilesForAnEventModelAreToolFailures() throws Exception {
+        Path model = write("buy.mmd", diagram("OrderPlaced"));
+        Path zdl = write("orders.zdl", SHOP_ZDL);
+
+        assertEquals(2, lintEventModel(tempDir.resolve("missing.mmd")).exitCode());
+        assertEquals(2, lintEventModel(model, "zdlFiles=" + path(tempDir.resolve("missing"))).exitCode());
+        Execution both = lintEventModel(model, "zdlFile=" + path(zdl));
+        assertEquals(2, both.exitCode());
+        assertTrue(both.stderr().contains("zdlFiles"), both.stderr());
+    }
+
+    @Test
+    void theCaseOfTheExtensionDoesNotCountInAFolder() throws Exception {
+        write("Upper.ZDL", SHOP_ZDL);
+        write("Flow.Zfl", "");
+        String model = path(tempDir.resolve("buy.mmd"));
+
+        for (List<String> named : Arrays.asList(null, List.of(path(tempDir)))) {
+            var offer = new EventModelSource.Offer(named, named, tempDir);
+            assertEquals(List.of("Upper.ZDL"), relative(offer.zdls(model)));
+            assertEquals(List.of("Flow.Zfl"), relative(offer.zfls(model)));
+        }
+    }
+
+    @Test
+    void anEventModelAndItsFilesAreLocal() throws Exception {
+        Path model = write("buy.mmd", diagram("OrderPlaced"));
+
+        for (String remote : List.of("https://example.com/buy.mmd", "classpath:buy.mmd", "file:/buy.mmd")) {
+            for (Execution execution : List.of(run("eventModelFile=" + remote), lintEventModel(model, "zdlFiles=" + remote), lintEventModel(model, "zflFiles=" + remote))) {
+                assertEquals(2, execution.exitCode());
+                assertTrue(execution.stderr().contains("Only local files are accepted") && execution.stderr().contains(remote), execution.stderr());
+            }
+        }
+    }
+
+    @Test
+    void aFileFoundInAFolderThatCannotBeReadIsSkippedWithAWarning() throws Exception {
+        write("orders.zdl", SHOP_ZDL);
+        Path unreadable = write("other.zdl", SHOP_ZDL.replace("shop:orders", "shop:other"));
+        String model = path(write("buy.mmd", diagram("OrderPlaced")));
+        // files are read when a check needs them, so one that goes away after the search cannot be read
+        var found = EventModelSource.load(model, new EventModelSource.Offer(List.of(path(tempDir)), List.of(), tempDir));
+        var named = EventModelSource.load(model, new EventModelSource.Offer(List.of(path(tempDir), "other.zdl"), List.of(), tempDir));
+        Files.delete(unreadable);
+
+        PrintStream previous = System.out;
+        var logs = new ByteArrayOutputStream(); // the CLI sends them to stderr
+        System.setOut(new PrintStream(logs, true, StandardCharsets.UTF_8));
+        try {
+            assertEquals(List.of(), found.check().getFindings());
+        } finally {
+            System.setOut(previous);
+        }
+        String log = logs.toString(StandardCharsets.UTF_8);
+        assertEquals(1, log.lines().filter(line -> line.contains("WARN") && line.contains("other.zdl")).count(), log);
+        var failure = assertThrows(RuntimeException.class, named::check);
+        assertTrue(failure.getMessage().contains("other.zdl"), failure.getMessage());
+    }
+
+    private JsonNode finding(Execution execution, String ruleId) throws Exception {
+        for (JsonNode diagnostic : json.readTree(execution.stdout()).path("diagnostics")) {
+            if (ruleId.equals(diagnostic.path("ruleId").asText())) return diagnostic;
+        }
+        throw new AssertionError("no " + ruleId + " in " + execution.stdout() + execution.stderr());
+    }
+
     private Path write(String name, String content) throws Exception {
         return Files.writeString(tempDir.resolve(name), content, StandardCharsets.UTF_8);
     }
@@ -428,6 +674,10 @@ class LintPluginTest {
 
     private Execution lintZfl(Path zflFile, String... options) {
         return run("zflFile=" + path(zflFile), options);
+    }
+
+    private Execution lintEventModel(Path eventModelFile, String... options) {
+        return run("eventModelFile=" + path(eventModelFile), options);
     }
 
     private Execution run(String file, String... options) {
