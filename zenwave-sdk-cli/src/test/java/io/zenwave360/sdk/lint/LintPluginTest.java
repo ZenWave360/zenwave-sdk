@@ -2,6 +2,7 @@ package io.zenwave360.sdk.lint;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -11,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -600,6 +602,55 @@ class LintPluginTest {
         Execution both = lintEventModel(model, "zdlFile=" + path(zdl));
         assertEquals(2, both.exitCode());
         assertTrue(both.stderr().contains("zdlFiles"), both.stderr());
+    }
+
+    @Test
+    void theCaseOfTheExtensionDoesNotCountInAFolder() throws Exception {
+        write("Upper.ZDL", SHOP_ZDL);
+        write("Flow.Zfl", "");
+        String model = path(tempDir.resolve("buy.mmd"));
+
+        for (List<String> named : Arrays.asList(null, List.of(path(tempDir)))) {
+            var offer = new EventModelSource.Offer(named, named, tempDir);
+            assertEquals(List.of("Upper.ZDL"), relative(offer.zdls(model)));
+            assertEquals(List.of("Flow.Zfl"), relative(offer.zfls(model)));
+        }
+    }
+
+    @Test
+    void anEventModelAndItsFilesAreLocal() throws Exception {
+        Path model = write("buy.mmd", diagram("OrderPlaced"));
+
+        for (String remote : List.of("https://example.com/buy.mmd", "classpath:buy.mmd", "file:/buy.mmd")) {
+            for (Execution execution : List.of(run("eventModelFile=" + remote), lintEventModel(model, "zdlFiles=" + remote), lintEventModel(model, "zflFiles=" + remote))) {
+                assertEquals(2, execution.exitCode());
+                assertTrue(execution.stderr().contains("Only local files are accepted") && execution.stderr().contains(remote), execution.stderr());
+            }
+        }
+    }
+
+    @Test
+    void aFileFoundInAFolderThatCannotBeReadIsSkippedWithAWarning() throws Exception {
+        write("orders.zdl", SHOP_ZDL);
+        Path unreadable = write("other.zdl", SHOP_ZDL.replace("shop:orders", "shop:other"));
+        String model = path(write("buy.mmd", diagram("OrderPlaced")));
+        // files are read when a check needs them, so one that goes away after the search cannot be read
+        var found = EventModelSource.load(model, new EventModelSource.Offer(List.of(path(tempDir)), List.of(), tempDir));
+        var named = EventModelSource.load(model, new EventModelSource.Offer(List.of(path(tempDir), "other.zdl"), List.of(), tempDir));
+        Files.delete(unreadable);
+
+        PrintStream previous = System.out;
+        var logs = new ByteArrayOutputStream(); // the CLI sends them to stderr
+        System.setOut(new PrintStream(logs, true, StandardCharsets.UTF_8));
+        try {
+            assertEquals(List.of(), found.check().getFindings());
+        } finally {
+            System.setOut(previous);
+        }
+        String log = logs.toString(StandardCharsets.UTF_8);
+        assertEquals(1, log.lines().filter(line -> line.contains("WARN") && line.contains("other.zdl")).count(), log);
+        var failure = assertThrows(RuntimeException.class, named::check);
+        assertTrue(failure.getMessage().contains("other.zdl"), failure.getMessage());
     }
 
     private JsonNode finding(Execution execution, String ruleId) throws Exception {
