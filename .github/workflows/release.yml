@@ -28,6 +28,7 @@ jobs:
   release:
     uses: ZenWave360/release-workflows/.github/workflows/release-maven.yml@main
     with:
+      publish-git-releases: true
       version: ${{ inputs.version }}
       development-version: ${{ inputs.developmentVersion }}
     secrets:
@@ -35,3 +36,4 @@ jobs:
       CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
       SIGN_KEY: ${{ secrets.SIGN_KEY }}
       SIGN_KEY_PASS: ${{ secrets.SIGN_KEY_PASS }}
+      GIT_PUBLISHER_TOKEN: ${{ secrets.GIT_PUBLISHER_TOKEN }}
