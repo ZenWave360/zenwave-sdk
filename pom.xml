@@ -63,7 +63,7 @@
         <asyncapi-parser-kmp.version>0.6.0</asyncapi-parser-kmp.version>
         <js-interpreter-kmp.version>0.1.0</js-interpreter-kmp.version>
         <commons-lang3.version>3.20.0</commons-lang3.version>
-        <dsl-jvm.version>1.12.0</dsl-jvm.version>
+        <dsl-jvm.version>1.14.0-SNAPSHOT</dsl-jvm.version>
         <architecture-manifest.version>0.9.6</architecture-manifest.version>
         <kotlinx-coroutines.version>1.8.1</kotlinx-coroutines.version>
         <graphql-java.version>19.2</graphql-java.version>

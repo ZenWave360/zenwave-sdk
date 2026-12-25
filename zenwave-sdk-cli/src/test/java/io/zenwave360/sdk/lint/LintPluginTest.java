@@ -293,6 +293,127 @@ class LintPluginTest {
         assertEquals(2, execution.exitCode(), execution.stderr() + execution.stdout());
     }
 
+    private static final String ORDERS_ZDL = """
+            @aggregate
+            @lifecycle(field: status, initial: PLACED)
+            entity Order { status OrderStatus required }
+            enum OrderStatus { PLACED, PAID }
+            input OrderInput { id String }
+            service OrderService for (Order) {
+                @transition(to: PLACED)
+                placeOrder(OrderInput) withEvents OrderPlaced
+                @transition(from: PLACED, to: PAID)
+                payOrder(OrderInput) withEvents OrderPaid
+            }
+            event OrderPlaced { id String }
+            event OrderPaid { id String }
+            """;
+
+    private static String flow(String policies) {
+        return """
+                systems {
+                    @zdl("models/orders.zdl")
+                    Orders {
+                        service OrderService {
+                            commands: placeOrder, payOrder
+                        }
+                    }
+                }
+                flow PlaceOrderFlow {
+                    @actor(Customer)
+                    start OrderRequested { id String }
+                """ + policies + "}\n";
+    }
+
+    private static final String PLACE = "    when OrderRequested do placeOrder { service Orders.OrderService emits OrderPlaced }\n";
+    private static final String PAY = "    when OrderPlaced do payOrder { service Orders.OrderService emits OrderPaid }\n";
+
+    @Test
+    void zflFlowThatCompletesIsClean() throws Exception {
+        Files.createDirectory(tempDir.resolve("models"));
+        write("models/orders.zdl", ORDERS_ZDL);
+        Path model = write("flow.zfl", flow(PLACE + PAY + "    end { completed: OrderPaid }\n"));
+
+        Execution execution = lintZfl(model, "format=json", "strict=true");
+
+        assertEquals(0, execution.exitCode(), execution.stderr() + execution.stdout());
+        assertEquals(0, json.readTree(execution.stdout()).path("diagnostics").size(), execution.stdout());
+    }
+
+    @Test
+    void modelCheckerFindingsAreWarningsWithTraceAndMermaid() throws Exception {
+        Files.createDirectory(tempDir.resolve("models"));
+        write("models/orders.zdl", ORDERS_ZDL);
+        // nothing pays the order, so the flow stops with no end reached and PAID is never reached
+        Path model = write("flow.zfl", flow(PLACE + "    end { completed: OrderPaid }\n"));
+
+        Execution normal = lintZfl(model, "format=json", "linters=ZflModelChecker");
+        Execution strict = lintZfl(model, "format=json", "linters=ZflModelChecker", "strict=true");
+        Execution text = lintZfl(model, "linters=ZflModelChecker");
+
+        assertEquals(0, normal.exitCode(), normal.stderr() + normal.stdout());
+        assertEquals(1, strict.exitCode(), strict.stderr() + strict.stdout());
+        JsonNode stuck = null;
+        JsonNode unreached = null;
+        for (JsonNode diagnostic : json.readTree(normal.stdout()).path("diagnostics")) {
+            assertEquals("warning", diagnostic.path("severity").asText());
+            if ("zfl.explore.E1".equals(diagnostic.path("ruleId").asText())) stuck = diagnostic;
+            if (diagnostic.path("message").asText().contains("PAID")) unreached = diagnostic;
+        }
+        assertTrue(stuck != null, normal.stdout());
+        assertEquals("flow.zfl", stuck.path("file").asText());
+        assertTrue(stuck.path("trace").toString().contains("placeOrder"), stuck.toString());
+        assertTrue(stuck.path("mermaid").asText().startsWith("sequenceDiagram"), stuck.toString());
+        assertTrue(unreached != null, normal.stdout());
+        // a finding about a ZDL element is reported in its ZDL file
+        assertEquals("models/orders.zdl", unreached.path("file").asText());
+        assertTrue(text.stdout().contains("    1. OrderRequested"), text.stdout());
+    }
+
+    @Test
+    void zflSyntaxErrorIsAnErrorAndSkipsTheOtherLinters() throws Exception {
+        Path model = write("flow.zfl", "flow Broken { when ??? }");
+
+        Execution execution = lintZfl(model, "format=json");
+
+        assertEquals(1, execution.exitCode(), execution.stderr() + execution.stdout());
+        var rules = json.readTree(execution.stdout()).path("diagnostics").findValuesAsText("ruleId");
+        assertEquals(List.of("zfl.syntax"), rules);
+    }
+
+    @Test
+    void missingZdlOfAZflSystemIsTheOnlyError() throws Exception {
+        Path model = write("flow.zfl", flow(PLACE + "    end { completed: OrderPlaced }\n"));
+
+        Execution execution = lintZfl(model, "format=json");
+
+        assertEquals(1, execution.exitCode(), execution.stderr() + execution.stdout());
+        JsonNode diagnostics = json.readTree(execution.stdout()).path("diagnostics");
+        assertEquals(1, diagnostics.size(), execution.stdout());
+        assertEquals("zfl.zdl-not-found", diagnostics.get(0).path("ruleId").asText());
+        assertEquals(3, diagnostics.get(0).path("line").asInt());
+    }
+
+    @Test
+    void qualifiedCallsAreRead() throws Exception {
+        Files.createDirectory(tempDir.resolve("models"));
+        write("models/orders.zdl", ORDERS_ZDL);
+        String place = "    when OrderRequested do placeOrder { service Orders.OrderService call Orders.OrderService.payOrder emits OrderPlaced }\n";
+        Path model = write("flow.zfl", flow(place + "    end { completed: OrderPlaced }\n"));
+
+        Execution execution = lintZfl(model, "format=json");
+
+        assertEquals(0, execution.exitCode(), execution.stderr() + execution.stdout());
+    }
+
+    @Test
+    void missingZflFileAndBothFilesAreToolFailures() throws Exception {
+        assertEquals(2, lintZfl(tempDir.resolve("missing.zfl"), "format=json").exitCode());
+        Path zdl = write("valid.zdl", "entity Customer { name String }");
+        Path zfl = write("flow.zfl", "flow Empty { }");
+        assertEquals(2, lint(zdl, "zflFile=" + path(zfl)).exitCode());
+    }
+
     private Path write(String name, String content) throws Exception {
         return Files.writeString(tempDir.resolve(name), content, StandardCharsets.UTF_8);
     }
@@ -302,7 +423,15 @@ class LintPluginTest {
     }
 
     private Execution lint(Path zdlFile, String... options) {
-        var args = new ArrayList<>(List.of("-p", "Lint", "zdlFile=" + path(zdlFile), "root=" + path(tempDir)));
+        return run("zdlFile=" + path(zdlFile), options);
+    }
+
+    private Execution lintZfl(Path zflFile, String... options) {
+        return run("zflFile=" + path(zflFile), options);
+    }
+
+    private Execution run(String file, String... options) {
+        var args = new ArrayList<>(List.of("-p", "Lint", file, "root=" + path(tempDir)));
         args.addAll(List.of(options));
         var stdout = new ByteArrayOutputStream();
         var stderr = new ByteArrayOutputStream();

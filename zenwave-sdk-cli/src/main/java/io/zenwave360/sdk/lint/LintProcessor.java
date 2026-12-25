@@ -1,5 +1,6 @@
 package io.zenwave360.sdk.lint;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -7,13 +8,16 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
+import io.zenwave360.jsonrefparser.AuthenticationValue;
+import io.zenwave360.sdk.ZenWaveException;
 import io.zenwave360.sdk.doc.DocumentedOption;
+import io.zenwave360.sdk.parsers.SpecResourceLoader;
 import io.zenwave360.sdk.utils.ClassLoaderUtils;
 import io.zenwave360.sdk.processors.Processor;
 import io.zenwave360.sdk.utils.NamingUtils;
 
 /**
- * Runs the configured {@link Linter}s, in order, over the parsed ZDL model and stores their findings for
+ * Runs the configured {@link Linter}s, in order, over the parsed ZDL or ZFL model and stores their findings for
  * {@link LintReportWriter}. A linter that cannot be loaded or throws is recorded as a tool failure, and the
  * remaining linters still run.
  */
@@ -37,17 +41,25 @@ public class LintProcessor implements Processor {
 
     public String zdlFile;
 
+    @DocumentedOption(description = "ZFL file to lint, instead of a ZDL file. The ZDLs of its systems are read from their @zdl")
+    public String zflFile;
+
+    public List<AuthenticationValue> authentication = List.of();
+
     @Override
     public Map<String, Object> process(Map<String, Object> contextModel) {
         Path lintRoot = Path.of(root != null ? root : "").toAbsolutePath().normalize();
-        Map<String, Object> zdlModel = (Map<String, Object>) contextModel.get("zdl");
-        var context = new LintContext(displayPath(lintRoot, zdlFile), zdlModel);
+        var context = zflFile != null ? zflContext(lintRoot)
+                : new LintContext(displayPath(lintRoot, zdlFile), (Map<String, Object>) contextModel.get("zdl"));
         var toolFailures = new ArrayList<String>();
         boolean syntaxErrors = context.hasSyntaxErrors();
 
         for (String linterName : new LinkedHashSet<>(linters)) {
             try {
                 Linter linter = instantiate(linterName);
+                if (!linter.supports(context)) {
+                    continue;
+                }
                 if (syntaxErrors && linter.requiresValidSyntax()) {
                     continue;
                 }
@@ -61,6 +73,18 @@ public class LintProcessor implements Processor {
         diagnostics.sort(ORDER);
         contextModel.put(LintRun.MODEL_PROPERTY, new LintRun(lintRoot, 1, List.copyOf(diagnostics), List.copyOf(toolFailures)));
         return contextModel;
+    }
+
+    private LintContext zflContext(Path lintRoot) {
+        if (zdlFile != null) {
+            throw new ZenWaveException("Lint checks one file per run: pass zdlFile or zflFile, not both", ZenWaveException.EXIT_TOOL_FAILURE);
+        }
+        try {
+            var loader = new SpecResourceLoader().withAuthentication(authentication);
+            return new LintContext(displayPath(lintRoot, zflFile), ZflSource.load(zflFile, loader, file -> displayPath(lintRoot, file)));
+        } catch (IOException e) {
+            throw new ZenWaveException("Unable to read " + zflFile + ": " + rootMessage(e), ZenWaveException.EXIT_TOOL_FAILURE, e);
+        }
     }
 
     private Linter instantiate(String name) throws ReflectiveOperationException {

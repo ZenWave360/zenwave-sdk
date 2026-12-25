@@ -1,7 +1,7 @@
 package io.zenwave360.sdk.lint;
 
 /**
- * A lint check over a parsed model. Implementations report findings through {@link LintContext#report} and never
+ * A lint check over a parsed ZDL or ZFL model. Implementations report findings through {@link LintContext#report} and never
  * print: the {@code LintPlugin} chain writes the single report.
  *
  * <p>Linters are listed by class name in the {@code linters} option of {@code LintPlugin} and are loaded from the
@@ -10,6 +10,11 @@ package io.zenwave360.sdk.lint;
 public interface Linter {
 
     void lint(LintContext context);
+
+    /** Whether this linter checks the kind of file being linted: ZDL by default. */
+    default boolean supports(LintContext context) {
+        return context.zdlModel() != null;
+    }
 
     /**
      * Whether this linter only runs on models without syntax errors. After a syntax error the parser returns a

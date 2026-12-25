@@ -218,13 +218,20 @@ mvn clean install
 
 ## Usage
 
-### Lint ZDL models
+### Lint ZDL and ZFL models
 
-Lint is a regular plugin, with deterministic output for terminals, agents, and CI. One ZDL file per run:
+Lint is a regular plugin, with deterministic output for terminals, agents, and CI. One ZDL or ZFL file per run:
 
 ```shell
 jbang zw -p Lint zdlFile=<file.zdl> [format=text|json|sarif] [output=<file>] [strict=true]                  [root=<dir>] [linters=<Linter,...>]
+jbang zw -p Lint zflFile=<file.zfl> [same options]
 ```
+
+For a ZFL file, the ZDL of each system is read from its `@zdl("...")`, relative to the ZFL file. The lint checks the
+flow alone, then against those ZDLs, and then runs the model checker: it explores every order in which events and
+timers can happen and warns about stuck flows, wrong end states and states never reached (`zfl.explore.*`). Each of
+those findings lists the steps that lead to it; JSON adds them as `trace`, and as a Mermaid sequence diagram in
+`mermaid`. They are warnings, so they fail the run only with `strict=true`.
 
 Run `jbang zw -p Lint -h` for all options; like any plugin they can also be set in a zenwave-scripts `.zw` plugin block.
 
@@ -246,7 +253,8 @@ names of built-ins such as `ZdlProblems`), loaded from the project classpath so 
 added with `--deps`. The default set is: `ZdlProblemsLinter` (syntax and semantic problems, including
 lifecycle/transition states), `ZdlReferencesLinter` (unresolvable `zdl`/`asyncapi` clients), `ZdlCallsLinter`
 (`@calls` targets) and `ZdlListenerLinter` (`@listener` events, mixed `@asyncapi`/`@listener` bindings and
-required-input data-lineage warnings). Syntax errors are reported as a single problem and semantic linters are
+required-input data-lineage warnings); for ZFL files, `ZflProblemsLinter`, `ZflSystemsLinter` and
+`ZflModelCheckerLinter`. Each linter runs only on its kind of file. Syntax errors are reported as a single problem and semantic linters are
 skipped after them. Presets are plugin subclasses of `LintPlugin` with a different default `linters` list.
 
 ### Generate documentation

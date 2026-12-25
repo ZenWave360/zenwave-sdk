@@ -98,6 +98,9 @@ public class LintReportWriter implements Processor {
             }
             report.append("%s:%d:%d: %s %s %s\n".formatted(diagnostic.file(), diagnostic.line(), diagnostic.column(),
                     severity, diagnostic.ruleId(), diagnostic.message()));
+            for (int step = 0; step < diagnostic.trace().size(); step++) {
+                report.append("    %d. %s\n".formatted(step + 1, diagnostic.trace().get(step)));
+            }
         }
         return report.toString();
     }
@@ -130,6 +133,12 @@ public class LintReportWriter implements Processor {
         value.put("message", diagnostic.message());
         if (diagnostic.modelPath() != null) {
             value.put("modelPath", diagnostic.modelPath());
+        }
+        if (!diagnostic.trace().isEmpty()) {
+            value.put("trace", diagnostic.trace());
+        }
+        if (diagnostic.mermaid() != null) {
+            value.put("mermaid", diagnostic.mermaid());
         }
         return value;
     }
@@ -180,8 +189,15 @@ public class LintReportWriter implements Processor {
                                 "endLine", diagnostic.endLine(),
                                 "endColumn", diagnostic.endColumn())))));
         result.put("partialFingerprints", Map.of("zenwaveLint/v1", fingerprint(diagnostic)));
+        var properties = new LinkedHashMap<String, Object>();
         if (diagnostic.modelPath() != null) {
-            result.put("properties", Map.of("modelPath", diagnostic.modelPath()));
+            properties.put("modelPath", diagnostic.modelPath());
+        }
+        if (!diagnostic.trace().isEmpty()) {
+            properties.put("trace", diagnostic.trace());
+        }
+        if (!properties.isEmpty()) {
+            result.put("properties", properties);
         }
         return result;
     }
