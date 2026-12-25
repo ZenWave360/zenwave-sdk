@@ -55,6 +55,26 @@ public class AsyncApiJsonSchema2PojoGeneratorTest {
         Assertions.assertTrue(FileUtils.readFileToString(customerEvent, "UTF-8").contains("externalId"));
     }
 
+    /** https://github.com/ZenWave360/zenwave-sdk/issues/186 */
+    @Test
+    public void test_generator_for_nested_allof_references() throws Exception {
+        Plugin plugin = new AsyncApiJsonSchema2PojoPlugin()
+                .withApiFile("classpath:nested-allof-refs.yml")
+                .withTargetFolder("target/zenwave630")
+                .withOption("modelPackage", "io.example.nested")
+                .withOption("messageNames", "SampleMessage");
+
+        new MainGenerator().generate(plugin);
+
+        String folder = "target/zenwave630/src/main/java/io/example/nested/";
+        String service = FileUtils.readFileToString(new File(folder + "Service.java"), "UTF-8");
+        Assertions.assertTrue(service.contains("Double amount;"), service);
+        Assertions.assertTrue(service.contains("String code;"), service);
+        Assertions.assertTrue(service.contains("Rate rate;"), service);
+        Assertions.assertTrue(service.contains("String label;"), service);
+        Assertions.assertTrue(new File(folder + "Rate.java").exists());
+    }
+
     @Test
     public void test_generator_for_asyncapi_schemas_with_delimiters() throws Exception {
         Plugin plugin = new AsyncApiJsonSchema2PojoPlugin()

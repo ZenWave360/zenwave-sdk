@@ -4,6 +4,10 @@
 
 - Set `minimalUpdate=true` to preserve unchanged generated files and avoid unnecessary recompilation. Changed and new files are updated; obsolete files are left untouched.
 
+### JSON Schema: nested `allOf`
+
+- A property with a description and `allOf: [$ref]` keeps its type at any depth; from the second level on it was generated as `Object` (#186). Uses `json-schema-ref-parser-kmp` 0.9.26.
+
 ### Lint: event models
 
 - `jbang zw -p Lint eventModelFile=<file>` checks an event model (Mermaid in Markdown, `.mmd`, `.mermaid`, or Emlang `.em.yaml`) against the ZDLs and ZFLs under the working directory, or the ones in `zdlFiles` and `zflFiles`.

@@ -1,0 +1,20 @@
+asyncapi: 3.1.0
+info:
+  title: Properties with a description and an allOf reference, three levels deep
+  version: 1.0.0
+channels:
+  sampleChannel:
+    address: sample.topic
+operations:
+  publishSample:
+    action: send
+    channel:
+      $ref: '#/channels/sampleChannel'
+    messages:
+      - $ref: '#/components/messages/SampleMessage'
+components:
+  messages:
+    SampleMessage:
+      name: SampleMessage
+      payload:
+        $ref: ./nested-allof-refs/sample-payload.yml#/components/schemas/SamplePayload

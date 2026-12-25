@@ -1,0 +1,9 @@
+components:
+  schemas:
+    SamplePayload:
+      type: object
+      properties:
+        wrapper:
+          description: Level 1
+          allOf:
+            - $ref: ./wrapper.yml#/components/schemas/Wrapper
