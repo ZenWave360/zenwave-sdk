@@ -240,10 +240,10 @@ both helpers
 - Missing: a helper that receives a list from a subexpression (a read-only view of a Java list) and returns it as a property of a new object (`return { operations: list }`) gives a property Handlebars cannot resolve; Handlebars.java then walks up and `{{#each operations}}` iterates the root `operations`. No error. `Array.from(list)` fixes it.
 - Suggestion: convert views back to their Java values when a JS result is converted; at least fail instead of resolving to null.
 
-## 34. The `input` slot has no context of the services and aggregate that use the input
+## 34. No `method` slot: one render per service method
 
-- Missing: a UI set renders one page per command input under the aggregate's views folder (`views/<aggregate>/<input>.html`), but the `input` slot model gives only the input. Workaround (springmvc `helpers/ui.js`): search `zdl.services` for the methods that take the input.
-- Suggestion: expose in the `input` slot the methods (and their service and aggregate) that use the input.
+- Missing: an action page belongs to a method, not to its input. Route, verb, `@transition(from)`, redirect target and aggregate come from the method; the input gives only the fields, and one input can serve several methods (create and update). Today a UI set renders action pages from the `input` slot, which gives only the input. Workaround (springmvc `helpers/ui.js`): search `zdl.services` for the methods that take the input and guess which action the page is for.
+- Suggestion: a `method` slot rendered once per service method, with `method`, `service`, `aggregate`, `input`, `output` and `transition` in context, filterable by condition (e.g. `isCommand`, see 35). It also serves one `CommandHandler`/use case per file (Clean Architecture) and one test per method. The `input` slot keeps what belongs to the input (form class, mapper).
 
 ## 35. No query/command distinction in the model
 
@@ -270,3 +270,9 @@ both helpers
 
 - Missing: a variable set with `assign` in one template is still set in the next one rendered. node-ssr-htmx resets its variables at the top of each web template.
 - Suggestion: scope `assign` to one template render.
+
+## 40. The `withEvents anyof` JsonPath filter fails on alternative events
+
+- Missing: with alternatives (`withEvents [PaymentVoided | PaymentVoidFailed]`), `withEvents` holds a nested list, and the filter of gap 5, `(jsonPath service "$.methods.*[?(@.withEvents anyof ['X'])]")`, fails the render with `JsonPathException: Could not determine value type`. Found in `nodejs-rest-api` with `payments-command-outcomes` (examples repo, 2026-12-16).
+- Workaround: a JS helper over `method.withEvents` that keeps the strings (the events always emitted) and lists the nested alternatives apart (`methodEvents`, `methodEventAlternatives` in `nodejs-rest-api/helpers/model.js`). `zdl.methodEvents` flattens the alternatives, so it cannot tell them apart.
+- Suggestion: a library function that returns `withEvents` as `{ always: [...], alternatives: [[...]] }`, and the gap 5 text pointing to it instead of the filter.
