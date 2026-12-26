@@ -108,7 +108,7 @@ public class LintProcessor implements Processor {
     private LintContext eventModelContext(Path lintRoot) {
         try {
             var offer = new EventModelSource.Offer(zdlFiles, zflFiles, Path.of(""));
-            var eventModel = EventModelSource.load(eventModelFile, offer);
+            var eventModel = EventModelSource.load(eventModelFile, offer, file -> displayPath(lintRoot, file));
             return new LintContext(displayPath(lintRoot, eventModelFile), eventModel);
         } catch (NoSuchFileException e) {
             throw new ZenWaveException("File not found: " + e.getFile(), ZenWaveException.EXIT_TOOL_FAILURE, e);

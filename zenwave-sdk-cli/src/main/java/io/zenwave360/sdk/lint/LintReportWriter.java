@@ -14,6 +14,7 @@ import java.util.TreeSet;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.zenwave360.language.eventmodeling.navigation.NavigationEdit;
 import io.zenwave360.sdk.ZenWaveException;
 import io.zenwave360.sdk.doc.DocumentedOption;
 import io.zenwave360.sdk.processors.Processor;
@@ -101,9 +102,30 @@ public class LintReportWriter implements Processor {
             for (int step = 0; step < diagnostic.trace().size(); step++) {
                 report.append("    %d. %s\n".formatted(step + 1, diagnostic.trace().get(step)));
             }
+            if (diagnostic.eventModel() != null) {
+                var place = diagnostic.eventModel();
+                report.append("    event model: %s:%d:%d\n".formatted(place.getFile(), place.getLine(), place.getColumn()));
+            }
+            if (diagnostic.fix() != null) {
+                report.append("    fix: %s\n".formatted(diagnostic.fix().getTitle()));
+                diagnostic.fix().getEdits().forEach(edit -> report.append("        %s\n".formatted(text(edit))));
+            }
         }
         run.notes().forEach(note -> report.append(note).append('\n'));
         return report.toString();
+    }
+
+    /** One line for a person. The exact edit is in the JSON. */
+    private static String text(NavigationEdit edit) {
+        String written = edit.getNewText().strip();
+        if (edit.getLine() != edit.getEndLine()) {
+            return "from line %d, column %d to line %d, column %d, write: %s".formatted(edit.getLine(), edit.getColumn(), edit.getEndLine(), edit.getEndColumn(), written);
+        }
+        if (edit.getColumn() != edit.getEndColumn()) {
+            return "line %d, columns %d to %d, write: %s".formatted(edit.getLine(), edit.getColumn(), edit.getEndColumn() - 1, written);
+        }
+        boolean isWholeLine = edit.getNewText().contains("\n");
+        return "line %d, column %d, insert%s: %s".formatted(edit.getLine(), edit.getColumn(), isWholeLine ? " a line" : "", written);
     }
 
     private Map<String, Object> json(LintRun run) {
@@ -144,6 +166,31 @@ public class LintReportWriter implements Processor {
         if (diagnostic.mermaid() != null) {
             value.put("mermaid", diagnostic.mermaid());
         }
+        if (diagnostic.eventModel() != null) {
+            var place = new LinkedHashMap<String, Object>();
+            place.put("file", diagnostic.eventModel().getFile());
+            place.put("line", diagnostic.eventModel().getLine());
+            place.put("column", diagnostic.eventModel().getColumn());
+            place.put("endColumn", diagnostic.eventModel().getEndColumn());
+            value.put("eventModel", place);
+        }
+        if (diagnostic.fix() != null) {
+            var fix = new LinkedHashMap<String, Object>();
+            fix.put("title", diagnostic.fix().getTitle());
+            fix.put("file", diagnostic.fix().getFile());
+            fix.put("edits", diagnostic.fix().getEdits().stream().map(LintReportWriter::jsonEdit).toList());
+            value.put("fix", fix);
+        }
+        return value;
+    }
+
+    private static Map<String, Object> jsonEdit(NavigationEdit edit) {
+        var value = new LinkedHashMap<String, Object>();
+        value.put("line", edit.getLine());
+        value.put("column", edit.getColumn());
+        value.put("endLine", edit.getEndLine());
+        value.put("endColumn", edit.getEndColumn());
+        value.put("newText", edit.getNewText());
         return value;
     }
 

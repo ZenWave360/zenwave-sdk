@@ -16,6 +16,8 @@
 ### Lint: event models
 
 - `jbang zw -p Lint eventModelFile=<file>` checks an event model (Mermaid in Markdown, `.mmd`, `.mermaid`, or Emlang `.em.yaml`) against the ZDLs and ZFLs under the working directory, or the ones in `zdlFiles` and `zflFiles`.
+- It also warns when a command goes to another screen in its ZDL than in the event model (`nav.destination-conflict`), with the edit that corrects the ZDL: in text, and as `eventModel` and `fix` in JSON. Nothing is written.
+- `zdlFiles` without any ZDL is a tool failure (exit code 2).
 - `zflFile` also warns about the services, commands and events that the ZDL of a system lacks (`zfl.zdl.*`). With `strict=true` these warnings fail the run.
 
 ### Backend: creation from `@transition(to)`
