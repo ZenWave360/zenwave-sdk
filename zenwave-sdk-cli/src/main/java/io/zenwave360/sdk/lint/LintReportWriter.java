@@ -15,6 +15,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.zenwave360.language.eventmodeling.navigation.NavigationEdit;
+import io.zenwave360.language.eventmodeling.navigation.NavigationPlace;
 import io.zenwave360.sdk.ZenWaveException;
 import io.zenwave360.sdk.doc.DocumentedOption;
 import io.zenwave360.sdk.processors.Processor;
@@ -102,8 +103,7 @@ public class LintReportWriter implements Processor {
             for (int step = 0; step < diagnostic.trace().size(); step++) {
                 report.append("    %d. %s\n".formatted(step + 1, diagnostic.trace().get(step)));
             }
-            if (diagnostic.eventModel() != null) {
-                var place = diagnostic.eventModel();
+            for (NavigationPlace place : diagnostic.eventModels()) {
                 report.append("    event model: %s:%d:%d\n".formatted(place.getFile(), place.getLine(), place.getColumn()));
             }
             if (diagnostic.fix() != null) {
@@ -166,13 +166,9 @@ public class LintReportWriter implements Processor {
         if (diagnostic.mermaid() != null) {
             value.put("mermaid", diagnostic.mermaid());
         }
-        if (diagnostic.eventModel() != null) {
-            var place = new LinkedHashMap<String, Object>();
-            place.put("file", diagnostic.eventModel().getFile());
-            place.put("line", diagnostic.eventModel().getLine());
-            place.put("column", diagnostic.eventModel().getColumn());
-            place.put("endColumn", diagnostic.eventModel().getEndColumn());
-            value.put("eventModel", place);
+        if (!diagnostic.eventModels().isEmpty()) {
+            value.put("eventModel", jsonPlace(diagnostic.eventModels().get(0)));
+            value.put("eventModels", diagnostic.eventModels().stream().map(LintReportWriter::jsonPlace).toList());
         }
         if (diagnostic.fix() != null) {
             var fix = new LinkedHashMap<String, Object>();
@@ -181,6 +177,15 @@ public class LintReportWriter implements Processor {
             fix.put("edits", diagnostic.fix().getEdits().stream().map(LintReportWriter::jsonEdit).toList());
             value.put("fix", fix);
         }
+        return value;
+    }
+
+    private static Map<String, Object> jsonPlace(NavigationPlace place) {
+        var value = new LinkedHashMap<String, Object>();
+        value.put("file", place.getFile());
+        value.put("line", place.getLine());
+        value.put("column", place.getColumn());
+        value.put("endColumn", place.getEndColumn());
         return value;
     }
 

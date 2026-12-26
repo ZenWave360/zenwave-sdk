@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
@@ -29,6 +30,7 @@ import io.zenwave360.language.eventmodeling.model.EventModelReading;
 import io.zenwave360.language.eventmodeling.navigation.DestinationConflict;
 import io.zenwave360.language.eventmodeling.navigation.EventModelFile;
 import io.zenwave360.language.eventmodeling.navigation.NavigationMaps;
+import io.zenwave360.language.eventmodeling.navigation.NavigationPlace;
 import io.zenwave360.sdk.ZenWaveException;
 
 /**
@@ -64,8 +66,21 @@ public final class EventModelSource {
     }
 
     static EventModelSource load(String eventModelFile, Offer offer, UnaryOperator<String> displayPath) throws IOException {
-        Path file = offer.absolute(eventModelFile);
+        Path file = asOnDisk(offer.absolute(eventModelFile));
         return new EventModelSource(file.toString(), read(file), offer, displayPath);
+    }
+
+    /**
+     * With the name that the folder gives, as some file systems ignore the case. The library compares paths as texts, and
+     * reads the format and a module without id from the name. The folders stay as the user writes them.
+     */
+    private static Path asOnDisk(Path file) throws IOException {
+        return file.resolveSibling(file.toRealPath(LinkOption.NOFOLLOW_LINKS).getFileName());
+    }
+
+    /** The event model, as the report writes its path. */
+    String file() {
+        return displayPath(path);
     }
 
     /** How the report writes the path of a file. */
@@ -88,14 +103,19 @@ public final class EventModelSource {
     List<DestinationConflict> destinationConflicts() throws IOException {
         var eventModels = eventModelsOfTheFolder();
         return withReadableFiles(() -> NAVIGATION_MAPS.destinationConflicts(eventModels, zdls, zfls)).stream()
-                .filter(conflict -> conflict.getEventModel().getFile().equals(path)).toList();
+                .filter(conflict -> conflict.getEventModels().stream().anyMatch(this::isHere)).toList();
+    }
+
+    /** Whether a place is in this event model, and not in another of the folder. */
+    boolean isHere(NavigationPlace place) {
+        return place.getFile().equals(path);
     }
 
     private List<EventModelFile> eventModelsOfTheFolder() throws IOException {
         var eventModels = new ArrayList<>(List.of(new EventModelFile(path, text)));
         try (Stream<Path> files = Files.list(Path.of(path).getParent())) {
             for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
-                if (!file.toString().equals(path) && NAVIGATION_MAPS.isInMap(file.toString(), path)) {
+                if (!isThisOne(file) && NAVIGATION_MAPS.isInMap(file.toString(), path)) {
                     try {
                         eventModels.add(new EventModelFile(file.toString(), read(file)));
                     } catch (IOException e) {
@@ -105,6 +125,11 @@ public final class EventModelSource {
             }
         }
         return eventModels;
+    }
+
+    /** The library takes two names that differ only in the case for one file, so the one that is asked for has to be it. */
+    private boolean isThisOne(Path file) throws IOException {
+        return file.toString().equalsIgnoreCase(path) || Files.isSameFile(file, Path.of(path));
     }
 
     /**
@@ -158,7 +183,7 @@ public final class EventModelSource {
 
         /** Whether the user names that very file, not a folder that has it. */
         boolean names(Path file) {
-            return Stream.of(zdlFiles, zflFiles).filter(Objects::nonNull).flatMap(List::stream).anyMatch(name -> absolute(name).equals(file));
+            return Stream.of(zdlFiles, zflFiles).filter(Objects::nonNull).flatMap(List::stream).anyMatch(name -> absolute(name).toString().equalsIgnoreCase(file.toString()));
         }
 
         Path absolute(String file) {
@@ -180,7 +205,7 @@ public final class EventModelSource {
                         String inside = path.resolve("_").toString();
                         walk(path, extension, child -> EVENT_MODELING.isOffered(child, eventModel) || EVENT_MODELING.isOffered(child, inside), files);
                     } else if (Files.exists(path)) {
-                        files.add(path);
+                        files.add(asOnDisk(path));
                     } else {
                         throw new NoSuchFileException(path.toString());
                     }

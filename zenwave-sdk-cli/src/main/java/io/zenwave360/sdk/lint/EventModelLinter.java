@@ -33,7 +33,7 @@ public class EventModelLinter implements Linter {
     private void reportDestinationConflicts(LintContext context) {
         try {
             for (var conflict : context.eventModel().destinationConflicts()) {
-                context.report(LintDiagnostic.ofConflict(conflict, context.eventModel()::displayPath));
+                context.report(LintDiagnostic.ofConflict(conflict, context.eventModel()));
             }
         } catch (IOException e) {
             throw new UncheckedIOException("Unable to read the event models of the folder", e);
