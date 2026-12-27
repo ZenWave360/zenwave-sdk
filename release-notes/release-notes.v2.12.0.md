@@ -8,6 +8,11 @@
 
 - A property with a description and `allOf: [$ref]` keeps its type at any depth; from the second level on it was generated as `Object` (#186). Uses `json-schema-ref-parser-kmp` 0.9.26.
 
+### Template sets
+
+- A JS helper keeps the error of a call followed by a member access: `bad().x` fails with the error of `bad()`, not with `cannot read properties of null`. Uses `js-interpreter-kmp` 0.2.0.
+- ZDL slots read the processed OpenAPI and AsyncAPI documents in `zdl.apis.<Api>.model`, with `x--schema-name` and `x--original-$ref`.
+
 ### Lint: event models
 
 - `jbang zw -p Lint eventModelFile=<file>` checks an event model (Mermaid in Markdown, `.mmd`, `.mermaid`, or Emlang `.em.yaml`) against the ZDLs and ZFLs under the working directory, or the ones in `zdlFiles` and `zflFiles`.

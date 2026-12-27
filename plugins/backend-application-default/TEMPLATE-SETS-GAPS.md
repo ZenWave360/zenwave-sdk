@@ -276,3 +276,17 @@ both helpers
 - Missing: with alternatives (`withEvents [PaymentVoided | PaymentVoidFailed]`), `withEvents` holds a nested list, and the filter of gap 5, `(jsonPath service "$.methods.*[?(@.withEvents anyof ['X'])]")`, fails the render with `JsonPathException: Could not determine value type`. Found in `nodejs-rest-api` with `payments-command-outcomes` (examples repo, 2026-12-16).
 - Workaround: a JS helper over `method.withEvents` that keeps the strings (the events always emitted) and lists the nested alternatives apart (`methodEvents`, `methodEventAlternatives` in `nodejs-rest-api/helpers/model.js`). `zdl.methodEvents` flattens the alternatives, so it cannot tell them apart.
 - Suggestion: a library function that returns `withEvents` as `{ always: [...], alternatives: [[...]] }`, and the gap 5 text pointing to it instead of the filter.
+
+## 41. A JS helper loses the error of a call followed by a member access
+
+- Missing: with `function bad() { throw new Error('the real message'); }`, `bad().x` does not propagate the error: it continues with `null` and fails with `cannot read properties of null (reading 'x')`. `const z = bad(); z.x` gives the right message. Found in `blood-rest-api` (examples repo, SDK 2.12.0-SNAPSHOT of 2026-12-25), whose helpers throw to refuse a model that is not supported.
+- Workaround: a `const` for the result of every function that can throw.
+- Suggestion: propagate the error of the call before the member access is evaluated (`js-interpreter-kmp`).
+- DONE: fixed in js-interpreter-kmp develop (Q554), SDK uses 0.2.0-SNAPSHOT.
+
+## 42. The contract in `zdl.apis` has no schema names in the ZDL slots
+
+- Missing: the ZDL slots can read the OpenAPI document (`zdl.apis.<Api>.model`, with the `$ref` resolved), which is useful in the templates of the domain, for example for the sample data of a command test. But `x--schema-name` and `x--original-$ref` are added later, for the OpenAPI slots, so the schema of a body has no name.
+- Workaround: `blood-rest-api/helpers/model.js` looks for the same object (`===`) in `components.schemas`.
+- Suggestion: process the documents before the ZDL slots are rendered, and document `zdl.apis.<Api>.model` in ZDL-PROJECT.md.
+- DONE: `ReferencedApisProcessor` runs before the ZDL slots (`ZdlProjectPlugin`, `BackendApplicationDefaultPlugin`; any role); documented in ZDL-PROJECT.md.

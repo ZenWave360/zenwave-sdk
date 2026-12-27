@@ -7,6 +7,7 @@ import io.zenwave360.sdk.doc.DocumentedOption;
 import io.zenwave360.sdk.doc.DocumentedPlugin;
 import io.zenwave360.sdk.generators.ZDLProjectGenerator;
 import io.zenwave360.sdk.parsers.ZDLParser;
+import io.zenwave360.sdk.processors.ReferencedApisProcessor;
 import io.zenwave360.sdk.processors.ZDLProcessor;
 import io.zenwave360.sdk.templating.sets.TemplateSetReference;
 import io.zenwave360.sdk.writers.TemplateFileWriter;
@@ -39,7 +40,7 @@ public class ZdlProjectPlugin extends Plugin {
 
     public ZdlProjectPlugin() {
         super();
-        withChain(ZDLParser.class, ZDLProcessor.class, ZDLProjectGenerator.class,
+        withChain(ZDLParser.class, ZDLProcessor.class, ReferencedApisProcessor.class, ZDLProjectGenerator.class,
                 // Z2/Z3: add the AsyncAPI / OpenAPI adapters generators here (before the writer)
                 io.zenwave360.sdk.generators.AsyncApiAdaptersGenerator.class,
                 io.zenwave360.sdk.generators.OpenApiAdaptersGenerator.class,

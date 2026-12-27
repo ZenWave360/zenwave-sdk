@@ -34,7 +34,7 @@ The manifest section is the one keyed `zdl-project` (or any name selected with `
 
 `templates` may also be scoped (`ZDLProjectGenerator.templates`): `ZdlProjectPlugin` propagates it to every generator of the chain (adapters included). A per-generator value (e.g. `AsyncApiAdaptersGenerator.templates`) still wins for that generator.
 
-Chain: ZDLParser, ZDLProcessor, ZDLProjectGenerator (ZDL slots), AsyncApiAdaptersGenerator, OpenApiAdaptersGenerator, TemplateFileWriter.
+Chain: ZDLParser, ZDLProcessor, ReferencedApisProcessor (documents of `apis {}`), ZDLProjectGenerator (ZDL slots), AsyncApiAdaptersGenerator, OpenApiAdaptersGenerator, TemplateFileWriter.
 
 ## Slots
 
@@ -158,6 +158,15 @@ Method (`{{#each service.methods}}`):
 | `returnType`, `returnTypeIsArray`, `returnTypeIsOptional` | return type name, `Customer[]`, `Customer?` |
 | `withEvents` | list of event names |
 | `naturalId`, `transition`, `rules`, `javadoc` | other modifiers (null/empty if absent) |
+
+Referenced documents (`zdl.apis.<Api>`): `name`, `type`, `role`, `uri` and `model`, in every slot (ZDL slots included) and for any role. `model` is the parsed OpenAPI / AsyncAPI document with its `$ref` resolved, absent when it could not be loaded; for `zdl` apis it is the raw ZDL model. Added keys: a schema of `components.schemas` has its name in `x--schema-name`, also where it is referenced (a body, a payload); an object that comes from a `$ref` has it in `x--original-$ref`. From a JS helper:
+
+```js
+function bodySchemaName(zdl) {
+  const post = zdl.apis.CustomersApi.model.paths['/customers'].post;
+  return post.requestBody.content['application/json'].schema['x--schema-name'];
+}
+```
 
 ## Type mapping
 
