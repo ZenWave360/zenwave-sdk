@@ -233,12 +233,26 @@ public final class ZDLListenerUtils {
         if (explicitPackage != null) {
             return explicitPackage;
         }
+        return referencedModuleLayout(api, referencedModel, methodLabel, generatorOptions).domainEventsPackage;
+    }
+
+    /**
+     * The processed layout of the module a {@code zdl} api references.
+     *
+     * @param methodLabel {@code Service.method} with the reference, for error messages
+     * @param generatorOptions options of the referencing generator, see {@code ZDLProjectGenerator.referencedModuleOptions()}
+     */
+    public static ProjectLayout referencedModuleLayout(Map<String, Object> api, Map<String, Object> referencedModel,
+            String methodLabel, Map<String, Object> generatorOptions) {
+        Map<String, Object> apiConfig = JSONPath.get(api, "$.config", Map.of());
         Map<String, Object> referencedConfig = JSONPath.get(referencedModel, "$.config", Map.of());
 
         // Resolve the referenced module exactly like a generated module: project/CLI options establish
         // the project-wide base, then the referenced ZDL supplies its module-specific configuration,
         // and the api declaration can override that configuration for this reference.
         Map<String, Object> options = Maps.copy(generatorOptions != null ? generatorOptions : Map.of());
+        // the base package of the consuming module is never the one of the module it references
+        options.remove("moduleBasePackage");
         Map<String, Object> referencedOptions = Maps.copy(referencedConfig);
         Map<String, Object> apiOptions = Maps.copy(apiConfig);
         apiOptions.remove("uri");
@@ -250,7 +264,7 @@ public final class ZDLListenerUtils {
         Maps.deepMerge(options, apiOptions);
 
         return referencedLayout(layoutClassName, methodLabel, (String) api.get("name"))
-                .processedLayout(options).domainEventsPackage;
+                .processedLayout(options);
     }
 
     private static String layoutClassName(Map<String, Object> apiOptions,

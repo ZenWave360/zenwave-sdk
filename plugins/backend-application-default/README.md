@@ -52,6 +52,21 @@ Visit https://www.zenwave360.io/docs/zenwave-sdk/backend-application for complet
 | `skipFormatting`                  | Skip java sources output formatting                                                                                                                                  | boolean          | false                   |                                                                                                                                                            |
 | `haltOnFailFormatting`            | Halt on formatting errors                                                                                                                                            | boolean          | true                    |                                                                                                                                                            |
 
+## Spring Modulith
+
+Each ZDL is a module: set its `moduleBasePackage` in the ZDL config, and the `basePackage` and the common package shared by all of them in `zenwave-scripts.zw`:
+
+```
+config {
+    basePackage "com.example"
+    layout.commonPackage "{{basePackage}}.common"
+    useSpringModulith true
+    implementEventListeners true
+}
+```
+
+`package-info` is generated once in `moduleBasePackage`. Its `allowedDependencies` are the common module and the modules referenced by `@calls` and `@listener`. It is not overwritten: update it when you add references to other modules.
+
 ## Template sets (custom templates without Java)
 
 Customize generated files with a template set: a folder, `.zip`, classpath directory or `https://` URL containing a `zenwave-templates.yml` manifest and `.hbs` files. No Java class needed.

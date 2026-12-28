@@ -29,6 +29,12 @@ Java and Kotlin, except where noted:
 - A command without parameters that emits an event: `EventsMapper` creates the event in a default method with a `TODO`, instead of a MapStruct method without arguments.
 - `createXxxs(Input) Xxx[]` returns the list it creates, and its test calls that method (Java).
 - `@delete` methods that return the entity load it, delete it and return it. With `@transition` they apply the transition and save, without deleting (Java; Kotlin already did).
+- Listeners of another module no longer import the `domain.events` package of their own module, which does not exist when it has no events.
+
+### Backend: Spring Modulith modules
+
+- `moduleBasePackage` in the ZDL config is also the value of `layout.moduleBasePackage`. The module `package-info` (`ModuleMetadata.kt` in Kotlin) and `ArchitectureTest` are generated in the package of the module; they were generated in `basePackage`, where each module found the file of the previous one. Delete the old files from `basePackage`. The same applies to the other packages of the layout given as plain options, e.g. `commonPackage`.
+- `allowedDependencies` has the modules referenced by `@calls` and `@listener` (`"bookings :: *"`), and the common module only when there is one. Set `layout.commonPackage "{{basePackage}}.common"` in modular projects: the shared `BaseMapper` is generated there, and without it Spring Modulith rejects the use of `BaseMapper` from the modules.
 
 ### Breaking changes
 

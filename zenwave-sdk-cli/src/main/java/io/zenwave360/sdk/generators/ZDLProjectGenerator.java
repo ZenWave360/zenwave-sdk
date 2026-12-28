@@ -261,16 +261,10 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
         // @listener groups: one per referenced zdl api, one per service for same-module bindings.
         // Resolved only when the plugin registered listener templates, so other generators never pay
         // the resolution/validation cost.
-        if (templates.shouldGenerateListeners() && (!templates.listenersByApiTemplates.isEmpty() || !templates.listenerTemplates.isEmpty())) {
-            Map<String, Object> listenerOptions = new LinkedHashMap<>(asConfigurationMap());
-            // A processed layout here belongs to the consuming module. Keep only the raw CLI layout
-            // overrides; the referenced ZDL selects and processes its own ProjectLayout.
-            listenerOptions.remove("layout");
-            if (configuration != null) {
-                Maps.deepMerge(listenerOptions, Maps.copy(configuration.getOptions()));
-            }
+        boolean hasListenerTemplates = !templates.listenersByApiTemplates.isEmpty() || !templates.listenerTemplates.isEmpty();
+        if (templates.shouldGenerateListeners() && hasListenerTemplates) {
             for (Map<String, Object> listenerGroup : ZDLListenerUtils.listenerGroups(
-                    apiModel, listenerOptions)) {
+                    apiModel, referencedModuleOptions())) {
                 Map<String, Object> listenerTemplateModel = new LinkedHashMap<>();
                 listenerTemplateModel.put("listenerGroup", listenerGroup);
                 String apiId = (String) listenerGroup.get("apiId");
@@ -304,6 +298,18 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
         }
 
         return generatedProjectFiles;
+    }
+
+    /** Options to resolve the layout of a module referenced by this one, see {@link ZDLListenerUtils#referencedModuleLayout}. */
+    public Map<String, Object> referencedModuleOptions() {
+        Map<String, Object> options = new LinkedHashMap<>(asConfigurationMap());
+        // A processed layout here belongs to the consuming module. Keep only the raw CLI layout
+        // overrides; the referenced ZDL selects and processes its own ProjectLayout.
+        options.remove("layout");
+        if (configuration != null) {
+            Maps.deepMerge(options, Maps.copy(configuration.getOptions()));
+        }
+        return options;
     }
 
     protected List<Map<String, Object>> getEntitiesByService(Map<String, Object> service, Map<String, Object> apiModel) {

@@ -1,0 +1,28 @@
+config {
+    title "Loans"
+    basePackage "io.zenwave360.example"
+    moduleBasePackage "io.zenwave360.example.loans"
+    persistence jpa
+}
+
+apis {
+    zdl client BooksZdl "library-books.zdl"
+}
+
+@aggregate
+entity Loan {
+    title String required
+}
+
+input LoanInput {
+    title String required
+}
+
+service LoansService for (Loan) {
+
+    @calls(zdl: BooksZdl, command: BooksService.retireBook)
+    requestLoan(LoanInput) Loan
+
+    @listener(zdl: BooksZdl, event: BookRetired)
+    closeLoan(LoanInput) Loan
+}
