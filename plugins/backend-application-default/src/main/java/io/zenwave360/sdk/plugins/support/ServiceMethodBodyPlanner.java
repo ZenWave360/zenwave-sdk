@@ -52,7 +52,7 @@ public final class ServiceMethodBodyPlanner {
             bodyCase = MethodBodyCase.ENTITY_LIFECYCLE_UPDATE_OPTIONAL;
         } else if (hasEntity && hasLifecycle && hasId && hasInput && hasReturnType) {
             bodyCase = MethodBodyCase.ENTITY_LIFECYCLE_UPDATE_REQUIRED;
-        } else if (hasEntity && isDelete && hasId) {
+        } else if (hasEntity && isDelete && hasId && !(hasLifecycle && hasTransition && hasReturnType)) {
             bodyCase = MethodBodyCase.ENTITY_DELETE;
         } else if (hasEntity && hasReturnType && isArray) {
             bodyCase = MethodBodyCase.ENTITY_LIST;

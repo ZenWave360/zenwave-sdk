@@ -121,10 +121,25 @@
     .orElseThrow();
     {{~> (partial '../withEvents')}}
     return {{wrapWithMapper _entity}};
-{{!-- @delete --}}
-{{~else if (and _entity method.options.delete method.paramId)}}
+{{!-- @delete; a lifecycle transition that returns the entity is a transition(id), see below --}}
+{{~else if (and _entity (or method.options.delete aggregateCommandsForMethod.crudDelete) method.paramId (isFalsy (and (hasEntityLifecycle _entity) method.returnType (or method.transition.from method.transition.to))))}}
+    {{~#if method.returnType}}
+    var {{_entity.instanceName}} = {{_entity.instanceName}}Repository.{{{findById method}}}{{#unless method.returnTypeIsOptional}}.orElseThrow(){{/unless}};
+    {{~#if method.returnTypeIsOptional}}
+    {{_entity.instanceName}}.ifPresent({{_entity.instanceName}}Repository::delete);
+    {{~else}}
+    {{_entity.instanceName}}Repository.delete({{_entity.instanceName}});
+    {{~/if}}
+    {{~> (partial '../withEvents')}}
+    {{~#if method.returnTypeIsOptional}}
+    return {{_entity.instanceName}}{{#unless (eq _entity.name method.returnType)}}.map({{asInstanceName service.name}}Mapper::as{{returnType}}){{/unless}};
+    {{~else}}
+    return {{wrapWithMapper _entity}};
+    {{~/if}}
+    {{~else}}
     log.debug("Request to delete {{_entity.className}} : {}", id);
     {{_entity.instanceName}}Repository.deleteById(id);
+    {{~/if}}
 {{!-- list search --}}
 {{~else if (and _entity method.returnType method.returnTypeIsArray)}}
     {{~#if (eq _entity.name returnEntity)}}

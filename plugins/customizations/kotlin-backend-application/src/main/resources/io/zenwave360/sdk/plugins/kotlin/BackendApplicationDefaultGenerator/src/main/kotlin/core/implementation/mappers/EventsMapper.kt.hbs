@@ -24,6 +24,11 @@ interface EventsMapper {
     {{~assign 'eventPackage' (ifTruthy pair.isAsyncApi layout.asyncApiModelPackage layout.domainEventsPackage) }}
     {{~#if pair.entity}}
     fun as{{{pair.event.name}}}({{asInstanceName pair.entity.name}}: {{pair.entity.className}}): {{eventPackage}}.{{pair.event.name}}
+    {{~else if (eq (methodParametersCallSignature method) "")}}
+    // TODO: {{method.name}} has no parameters to map from: fill in the event
+    fun as{{{pair.event.name}}}(): {{eventPackage}}.{{pair.event.name}} {
+        return {{eventPackage}}.{{pair.event.name}}()
+    }
     {{~else}}
     fun as{{{pair.event.name}}}({{{nullableMethodParametersSignature "application.events-mapper" method}}}): {{eventPackage}}.{{pair.event.name}}
     {{~/if}}

@@ -156,4 +156,17 @@ class ServiceMethodBodyPlannerTest {
         Assertions.assertEquals(MethodBodyCase.ENTITY_TRANSITION_CREATE, noInput.bodyCase());
         Assertions.assertEquals(MethodBodyCase.ENTITY_QUERY_BY_INPUT_OPTIONAL, optional.bodyCase());
     }
+
+    @Test
+    void planEntityMethodBody_deleteThatIsATransitionReturningTheEntityIsATransition() {
+        var entity = Map.<String, Object>of("name", "Order", "lifecycle", Map.of("field", "status"));
+        var transition = Map.of("from", List.of("PLACED"), "to", "REMOVED");
+        var logical = ServiceMethodBodyPlanner.planEntityMethodBody(
+                Map.of("paramId", "id", "returnType", "Order", "transition", transition, "options", Map.of("delete", true)), entity, entity);
+        var physical = ServiceMethodBodyPlanner.planEntityMethodBody(
+                Map.of("paramId", "id", "returnType", "Order", "options", Map.of("delete", true)), entity, entity);
+
+        Assertions.assertEquals(MethodBodyCase.ENTITY_TRANSITION_REQUIRED, logical.bodyCase());
+        Assertions.assertEquals(MethodBodyCase.ENTITY_DELETE, physical.bodyCase());
+    }
 }

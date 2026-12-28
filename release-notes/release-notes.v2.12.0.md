@@ -22,6 +22,14 @@
 
 - A service method with `@transition(to: X)` and no `from`, no id, returning the entity (singular, not Optional) is generated as a creation (Java and Kotlin): input mapped onto a new entity, lifecycle field set to `X`, `repository.save`, then events. With several `to` states a `TODO CUSTOM_REQUIRED` picks one. Optional returns are not creations and keep the previous body.
 
+### Backend: generated code that did not compile
+
+Java and Kotlin, except where noted:
+
+- A command without parameters that emits an event: `EventsMapper` creates the event in a default method with a `TODO`, instead of a MapStruct method without arguments.
+- `createXxxs(Input) Xxx[]` returns the list it creates, and its test calls that method (Java).
+- `@delete` methods that return the entity load it, delete it and return it. With `@transition` they apply the transition and save, without deleting (Java; Kotlin already did).
+
 ### Breaking changes
 
 - `java-to-jdl`, `java-to-asyncapi`, `jdl-to-asyncapi`, `zdl-to-markdown` and `dsl-docs` are merged into one artifact: `io.zenwave360.sdk.plugins:legacy-plugins`. Plugin class names and packages are unchanged (`JavaToJDLGenerator`, `JavaToAsyncAPIGenerator`, `JDLToAsyncAPIPlugin`, `ZdlToMarkdownPlugin`, `DslDocsPlugin`); only Maven coordinates change. Update `zenwave-sdk-maven-plugin` dependencies and custom jbang catalogs. The `jbang zw` catalog (`release` and `snapshots` aliases) already uses `legacy-plugins`.

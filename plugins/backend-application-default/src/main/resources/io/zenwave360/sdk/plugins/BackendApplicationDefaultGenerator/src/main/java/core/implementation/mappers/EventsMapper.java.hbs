@@ -23,6 +23,11 @@ public interface EventsMapper {
     {{~assign 'eventPackage' (ifTruthy pair.isAsyncApi layout.asyncApiModelPackage layout.domainEventsPackage) }}
     {{~#if pair.entity}}
     {{eventPackage}}.{{pair.event.name}} as{{{pair.event.name}}}({{pair.entity.className}} {{asInstanceName pair.entity.name}});
+    {{~else if (eq (methodParametersCallSignature method) "")}}
+    // TODO: {{method.name}} has no parameters to map from: fill in the event
+    default {{eventPackage}}.{{pair.event.name}} as{{{pair.event.name}}}() {
+        return new {{eventPackage}}.{{pair.event.name}}();
+    }
     {{~else}}
     {{eventPackage}}.{{pair.event.name}} as{{{pair.event.name}}}({{{methodParametersSignature "application.events-mapper" method}}});
     {{~/if}}

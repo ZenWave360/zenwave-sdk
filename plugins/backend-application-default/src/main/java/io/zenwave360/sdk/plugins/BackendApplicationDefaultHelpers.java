@@ -63,6 +63,9 @@ public class BackendApplicationDefaultHelpers {
             if (aggregate != null && crudMethod != null) {
                 // TODO: return Map.of("templateFile", "aggregates-crud-methodBody", "aggregatesCommandsForMethod", aggregatesCommandsForMethod);
             }
+            if(entity != null && crudMethod != null && String.valueOf(crudMethod).startsWith("delete") && method.get("returnType") != null) {
+                return Map.of("templateFile", "entities-methodBody", "entity", entity, "crudDelete", true);
+            }
             if(entity != null && crudMethod != null) {
                 return Map.of("templateFile", "entities-crud-methodBody", "entity", entity, "crudMethod", crudMethod);
             }

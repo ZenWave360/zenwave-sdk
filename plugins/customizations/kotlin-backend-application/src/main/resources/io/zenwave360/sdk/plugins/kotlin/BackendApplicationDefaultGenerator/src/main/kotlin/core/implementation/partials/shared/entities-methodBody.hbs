@@ -96,10 +96,18 @@
     {{_entity.instanceName}} = {{_entity.instanceName}}Repository.save({{_entity.instanceName}})
     {{~> (partial '../withEvents') varName=_entity.instanceName }}
     return {{wrapWithMapper _entity}}
-{{!-- @delete --}}
-{{~else if (and _entity method.options.delete method.paramId (not (hasEntityLifecycle _entity)))}}
+{{!-- @delete; a lifecycle transition that returns the entity is a transition(id), see below --}}
+{{~else if (and _entity (or method.options.delete aggregateCommandsForMethod.crudDelete) method.paramId (or (isFalsy (hasEntityLifecycle _entity)) (and method.returnType (isFalsy (or method.transition.from method.transition.to)))))}}
+    {{~#if method.returnType}}
+    val {{_entity.instanceName}} = {{_entity.instanceName}}Repository.{{{findById method}}}
+        ?: {{#if method.returnTypeIsOptional}}return null{{else}}throw NoSuchElementException("{{_entity.className}} not found with id: {{{idForStringInterpolation method}}}"){{/if}}
+    {{_entity.instanceName}}Repository.delete({{_entity.instanceName}})
+    {{~> (partial '../withEvents') varName=_entity.instanceName }}
+    return {{wrapWithMapper _entity}}
+    {{~else}}
     log.debug("Request to delete {{_entity.className}} : {}", id)
     {{_entity.instanceName}}Repository.deleteById(id)
+    {{~/if}}
 {{!-- list search --}}
 {{~else if (and _entity method.returnType method.returnTypeIsArray)}}
     {{~#if (eq _entity.name returnEntity)}}
