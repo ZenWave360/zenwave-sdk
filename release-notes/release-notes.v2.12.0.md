@@ -35,6 +35,7 @@ Java and Kotlin, except where noted:
 
 - `moduleBasePackage` in the ZDL config is also the value of `layout.moduleBasePackage`. The module `package-info` (`ModuleMetadata.kt` in Kotlin) and `ArchitectureTest` are generated in the package of the module; they were generated in `basePackage`, where each module found the file of the previous one. Delete the old files from `basePackage`. The same applies to the other packages of the layout given as plain options, e.g. `commonPackage`.
 - `allowedDependencies` has the modules referenced by `@calls` and `@listener` (`"bookings :: *"`), and the common module only when there is one. Set `layout.commonPackage "{{basePackage}}.common"` in modular projects: the shared `BaseMapper` is generated there, and without it Spring Modulith rejects the use of `BaseMapper` from the modules.
+- A warning lists the `@listener` methods of the ZDL when `implementEventListeners` is off.
 
 ### Breaking changes
 

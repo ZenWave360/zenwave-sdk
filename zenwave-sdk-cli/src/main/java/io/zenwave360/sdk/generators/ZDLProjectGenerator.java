@@ -13,11 +13,15 @@ import io.zenwave360.sdk.zdl.utils.ZDLCommandResultUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLFindUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLListenerUtils;
 import io.zenwave360.sdk.utils.Maps;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class ZDLProjectGenerator extends AbstractZDLGenerator {
+
+    private static final Logger log = LoggerFactory.getLogger(ZDLProjectGenerator.class);
 
     public String sourceProperty = "zdl";
 
@@ -262,6 +266,9 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
         // Resolved only when the plugin registered listener templates, so other generators never pay
         // the resolution/validation cost.
         boolean hasListenerTemplates = !templates.listenersByApiTemplates.isEmpty() || !templates.listenerTemplates.isEmpty();
+        if (hasListenerTemplates && !templates.shouldGenerateListeners()) {
+            warnListenersNotGenerated(apiModel);
+        }
         if (templates.shouldGenerateListeners() && hasListenerTemplates) {
             for (Map<String, Object> listenerGroup : ZDLListenerUtils.listenerGroups(
                     apiModel, referencedModuleOptions())) {
@@ -310,6 +317,18 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
             Maps.deepMerge(options, Maps.copy(configuration.getOptions()));
         }
         return options;
+    }
+
+    private void warnListenersNotGenerated(Map<String, Object> apiModel) {
+        List<Map<String, Object>> methods = JSONPath.get(apiModel, "$.services[*].methods[*]", List.of());
+        var listenerMethods = methods.stream()
+                .filter(method -> !ZDLListenerUtils.rawListenerOccurrences(method).isEmpty())
+                .map(method -> method.get("serviceName") + "." + method.get("name"))
+                .toList();
+        if (!listenerMethods.isEmpty()) {
+            log.warn("The ZDL has @listener methods but their listeners are not generated: {}. "
+                    + "Set 'implementEventListeners' to true to generate them.", String.join(", ", listenerMethods));
+        }
     }
 
     protected List<Map<String, Object>> getEntitiesByService(Map<String, Object> service, Map<String, Object> apiModel) {

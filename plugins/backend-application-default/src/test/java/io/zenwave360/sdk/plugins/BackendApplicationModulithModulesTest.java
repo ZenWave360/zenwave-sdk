@@ -1,14 +1,20 @@
 package io.zenwave360.sdk.plugins;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import io.zenwave360.sdk.MainGenerator;
 import io.zenwave360.sdk.Plugin;
+import io.zenwave360.sdk.generators.ZDLProjectGenerator;
 import io.zenwave360.sdk.testutils.MavenCompiler;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.slf4j.LoggerFactory;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 /** Modules of one application: a shared {@code basePackage} and the {@code moduleBasePackage} of each ZDL. */
 public class BackendApplicationModulithModulesTest {
@@ -57,5 +63,28 @@ public class BackendApplicationModulithModulesTest {
         Assertions.assertFalse(Files.exists(tempDir.resolve(BASE + "package-info.java")));
         String loans = source("loans/package-info.java");
         Assertions.assertTrue(loans.contains("allowedDependencies = {\"books :: *\"}"), loans);
+    }
+
+    @Test
+    public void warnsAboutListenersThatAreNotGenerated() throws Exception {
+        Assertions.assertEquals(List.of(), listenerWarnings("loans", true));
+        Assertions.assertEquals(List.of(), listenerWarnings("books", false));
+        var warnings = listenerWarnings("loans", false);
+        Assertions.assertEquals(1, warnings.size());
+        Assertions.assertTrue(warnings.get(0).contains("LoansService.closeLoan"), warnings.get(0));
+        Assertions.assertTrue(warnings.get(0).contains("implementEventListeners"), warnings.get(0));
+    }
+
+    private List<String> listenerWarnings(String module, boolean implementEventListeners) throws Exception {
+        var logger = (Logger) LoggerFactory.getLogger(ZDLProjectGenerator.class);
+        var appender = new ListAppender<ILoggingEvent>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            new MainGenerator().generate(plugin(module, implementEventListeners));
+        } finally {
+            logger.detachAppender(appender);
+        }
+        return appender.list.stream().map(ILoggingEvent::getFormattedMessage).filter(message -> message.contains("@listener")).toList();
     }
 }
