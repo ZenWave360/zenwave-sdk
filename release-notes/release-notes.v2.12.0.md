@@ -31,6 +31,7 @@ Java and Kotlin, except where noted:
 - A command without parameters that emits an event: `EventsMapper` creates the event in a default method with a `TODO`, instead of a MapStruct method without arguments.
 - `createXxxs(Input) Xxx[]` returns the list it creates, and its test calls that method (Java).
 - `@delete` methods that return the entity load it, delete it and return it. With `@transition` they apply the transition and save, without deleting (Java; Kotlin already did).
+- The `EventsMapper` of AsyncAPI listeners takes the date conversions only from `BaseMapper`: with both, MapStruct failed on events with dates.
 - Listeners of another module no longer import the `domain.events` package of their own module, which does not exist when it has no events.
 
 ### Backend: Spring Modulith modules

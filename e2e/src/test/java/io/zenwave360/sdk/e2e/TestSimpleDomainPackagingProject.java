@@ -81,7 +81,7 @@ public class TestSimpleDomainPackagingProject {
                 .withOption("openApiModelPackage", "{{basePackage}}.dtos")
                 .withOption("openApiModelNameSuffix", "DTO")
 
-                .withOption("entitiesPackage", "{{basePackage}}.model")
+                .withOption("entitiesPackage", "{{basePackage}}.domain")
                 .withOption("inboundDtosPackage", "{{basePackage}}.dtos")
                 .withOption("servicesPackage", "{{basePackage}}")
 

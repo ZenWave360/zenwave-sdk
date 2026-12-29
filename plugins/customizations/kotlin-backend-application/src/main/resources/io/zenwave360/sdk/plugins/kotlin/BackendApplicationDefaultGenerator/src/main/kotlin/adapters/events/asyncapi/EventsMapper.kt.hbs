@@ -1,9 +1,6 @@
 package {{layout.adaptersEventsPackage}}
 
 import {{layout.coreImplementationMappersCommonPackage}}.BaseMapper
-import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
 
 import org.mapstruct.Mapper
 import org.mapstruct.Mapping
@@ -20,8 +17,4 @@ interface EventsMapper {
     /** Add `@Mapping` here when MapStruct cannot infer the conversion. */
     fun {{mapping.mapperMethodName}}(event: {{mapping.sourceType}}): {{mapping.targetType}}
 {{/each}}
-
-    fun asInstant(date: OffsetDateTime?): Instant? = date?.toInstant()
-
-    fun asOffsetDateTime(date: Instant?): OffsetDateTime? = date?.atOffset(ZoneOffset.UTC)
 }

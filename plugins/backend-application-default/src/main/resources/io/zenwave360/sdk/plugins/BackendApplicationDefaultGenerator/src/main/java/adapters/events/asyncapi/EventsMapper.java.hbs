@@ -1,9 +1,6 @@
 package {{layout.adaptersEventsPackage}};
 
 import {{layout.coreImplementationMappersCommonPackage}}.BaseMapper;
-import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.util.TimeZone;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
@@ -17,12 +14,4 @@ public interface EventsMapper {
     /** Add {@code @Mapping} here when MapStruct cannot infer the conversion. */
     {{mapping.targetType}} {{mapping.mapperMethodName}}({{mapping.sourceType}} event);
 {{/each}}
-
-    default Instant asInstant(OffsetDateTime date) {
-        return date != null ? date.toInstant() : null;
-    }
-
-    default OffsetDateTime asOffsetDateTime(Instant date) {
-        return date != null ? OffsetDateTime.ofInstant(date, TimeZone.getTimeZone("UTC").toZoneId()) : null;
-    }
 }
