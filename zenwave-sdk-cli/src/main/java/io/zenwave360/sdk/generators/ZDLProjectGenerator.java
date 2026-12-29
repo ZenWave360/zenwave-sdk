@@ -109,7 +109,7 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
         }
 
         Map<String, Map<String, Object>> aggregates = (Map) apiModel.get("aggregates");
-        Set<Map<String, Object>> domainEvents = new HashSet<>();
+        Set<Map<String, Object>> domainEvents = new LinkedHashSet<>();
         for (Map<String, Object> aggregate : aggregates.values()) {
             for (TemplateInput template : templates.aggregateTemplates) {
                 generatedProjectFiles.aggregates.addAll((String) aggregate.get("name"), generateTemplateOutput(contextModel, template, Map.of("aggregate", aggregate)));

@@ -53,13 +53,10 @@ public class ZDLProcessor extends AbstractBaseProcessor {
             if(JSONPath.get(entity, "options.extends") != null) {
                 fillExtendsEntities(entity, zdlModel);
             }
-            if(JSONPath.get(entity, "options.copy") != null) {
-                fillCopyEntities(entity, zdlModel);
-            }
             fillEntityRelationships(entity, zdlModel);
         }
 
-        processCopyAnnotation(zdlModel);
+        checkCopyAnnotation(zdlModel);
         removeSkippedEvents(zdlModel);
 
         var zdlJavaModel = new JavaZdlModel(zdlModel);
@@ -166,36 +163,25 @@ public class ZDLProcessor extends AbstractBaseProcessor {
         }
     }
 
-    public void processCopyAnnotation(Map<String, Object> zdlModel) {
-        var allEntities = new HashMap<>();
-        allEntities.putAll(JSONPath.get(zdlModel, "$.allEntitiesAndEnums"));
-        allEntities.putAll(JSONPath.get(zdlModel, "$.events"));
-        var entitiesToPopulate = new ArrayList<Map>();
-        entitiesToPopulate.addAll(JSONPath.get(zdlModel, "$.allEntitiesAndEnums[*][?(@.options.copy)]"));
-        entitiesToPopulate.addAll(JSONPath.get(zdlModel, "$.events[*][?(@.options.copy)]"));
-        for (var entity : entitiesToPopulate) {
-            var toCopyName = JSONPath.get(entity, "$.options.copy");
-            var entityToCopy = JSONPath.get(allEntities, "$." + toCopyName);
-            if(entityToCopy == null) {
-                log.error("Error Processing @copy({}) in {} {}", toCopyName, JSONPath.get(entity, "$.type"), JSONPath.get(entity, "$.name"));
-                continue;
+    /** The parser puts the fields of {@code @copy(X)} in {@code fields}, but says nothing when X does not exist. */
+    protected void checkCopyAnnotation(Map<String, Object> zdlModel) {
+        var allEntities = new HashMap<String, Object>();
+        allEntities.putAll(JSONPath.get(zdlModel, "$.allEntitiesAndEnums", Map.of()));
+        allEntities.putAll(JSONPath.get(zdlModel, "$.events", Map.of()));
+        for (Object entity : allEntities.values()) {
+            Object copy = JSONPath.get(entity, "$.options.copy");
+            for (Object toCopyName : copy instanceof List<?> names ? names : copy != null ? List.of(copy) : List.of()) {
+                if (!allEntities.containsKey(String.valueOf(toCopyName))) {
+                    log.error("Error Processing @copy({}) in {} {}", toCopyName, JSONPath.get(entity, "$.type"), JSONPath.get(entity, "$.name"));
+                }
             }
-            var fieldsToCopy = JSONPath.get(entityToCopy, "$.fields", Map.of());
-            var entityFields = JSONPath.get(entity, "$.fields", Map.of());
-
-            var copiedFields = new LinkedHashMap<>();
-            copiedFields.putAll(fieldsToCopy);
-            copiedFields.putAll(entityFields);
-
-            entityFields.clear();
-            entityFields.putAll(copiedFields);
         }
     }
 
     /**
      * Events with {@code @skip} do not exist for the generators: they are not in {@code zdl.events} nor in the
      * {@code withEvents} of methods and aggregate commands, so no class, publisher method, mapper, message or schema.
-     * They can still be the base of others: call it after {@code @copy} is processed.
+     * They can still be the base of others: the parser has already copied their fields.
      */
     protected void removeSkippedEvents(Map<String, Object> zdlModel) {
         Map<String, Object> events = JSONPath.get(zdlModel, "$.events", Map.of());
@@ -235,21 +221,6 @@ public class ZDLProcessor extends AbstractBaseProcessor {
         boolean isExtendsAuditing = JSONPath.get(zdlModel, "$.entities['" + superClassName + "'].options.auditing") != null;
         if(isExtendsAuditing) {
             JSONPath.set(entity, "options.extendsAuditing", true);
-        }
-    }
-
-    protected void fillCopyEntities(Map<String, Object> entity, Map<String, Object> zdlModel) {
-        String entityName = JSONPath.get(entity, "name");
-        String superClassName = JSONPath.get(entity, "options.copy");
-        Map<String, Object> superClass = JSONPath.get(zdlModel, "$.entities['" + superClassName + "']");
-        if(superClass != null) {
-            Map<String, Map> fields = JSONPath.get(entity, "$.fields");
-            Map<String, Map> superClassFields = JSONPath.get(superClass, "$.fields");
-            for (var fieldEntry : superClassFields.entrySet()) {
-                if(!fields.containsKey(fieldEntry.getKey())) {
-                    fields.put(fieldEntry.getKey(), fieldEntry.getValue());
-                }
-            }
         }
     }
 
