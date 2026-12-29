@@ -240,7 +240,16 @@ or an Emlang file (`.em.yaml`, `.em.yml`). The lint checks its commands, events,
 the ZFLs tell which event comes from which command across a flow. Without `zdlFiles` or `zflFiles`, it takes the ones
 under the working directory, without hidden and generated folders; the files that you name are always taken. JSON
 findings have the `format` they were written in. A file without an event model has no findings, and the text report
-says so.
+says so. A `zdlFiles` without any ZDL is a tool failure; when it is not given and there is no ZDL yet, a module without
+ZDL is a note.
+
+It also warns when a command goes to another screen in its ZDL than in the event model (`nav.destination-conflict`),
+as the pages are generated from the ZDL. The screens are those of all the event models in the same folder, and the
+report has the conflicts of the file you ask for. The finding is at the command in the ZDL. The text report adds where
+the event models say otherwise, the file you ask for first, and the edit that corrects the ZDL. JSON has them as
+`eventModel`, the first place (`file`, `line`, `column`, `endColumn`), `eventModels`, all of them, and `fix` (`title`,
+`file` and `edits`, each with `line`, `column`, `endLine`, `endColumn` and `newText`). End columns are the one after the last, and columns count characters, an emoji being one. Without `fix`,
+the message says why. Lint never writes the ZDL.
 
 Run `jbang zw -p Lint -h` for all options; like any plugin they can also be set in a zenwave-scripts `.zw` plugin block.
 

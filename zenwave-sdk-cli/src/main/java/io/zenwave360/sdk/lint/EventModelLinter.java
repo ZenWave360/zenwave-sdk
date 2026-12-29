@@ -1,6 +1,12 @@
 package io.zenwave360.sdk.lint;
 
-/** Reports the findings of the event model checks of dsl-kotlin, as they come: rule, severity, message, format and place. */
+import java.io.IOException;
+import java.io.UncheckedIOException;
+
+/**
+ * Reports the findings of the event model checks of dsl-kotlin, as they come: rule, severity, message, format and place.
+ * The commands that go to another screen in their ZDL are reported there, with the edits that correct it.
+ */
 public class EventModelLinter implements Linter {
 
     @Override
@@ -18,6 +24,19 @@ public class EventModelLinter implements Linter {
         }
         if (reading.getModel() == null && reading.getFindings().isEmpty()) {
             context.note("no event model in this file");
+        }
+        if (reading.getModel() != null) {
+            reportDestinationConflicts(context);
+        }
+    }
+
+    private void reportDestinationConflicts(LintContext context) {
+        try {
+            for (var conflict : context.eventModel().destinationConflicts()) {
+                context.report(LintDiagnostic.ofConflict(conflict, context.eventModel()));
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("Unable to read the event models of the folder", e);
         }
     }
 }

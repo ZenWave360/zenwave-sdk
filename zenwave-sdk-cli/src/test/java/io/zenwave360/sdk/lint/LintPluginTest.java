@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -520,6 +521,7 @@ class LintPluginTest {
 
     @Test
     void aFileWithoutAnEventModelHasNoFindingsAndTheTextSaysSo() throws Exception {
+        write("orders.zdl", SHOP_ZDL);
         for (Path model : List.of(write("notes.md", "# Notes\n\n```mermaid\nflowchart LR\n a-->b\n```\n"), write("other.mmd", "flowchart LR\n a-->b\n"))) {
             Execution text = lintEventModel(model, "zdlFiles=" + path(tempDir), "strict=true");
             Execution report = lintEventModel(model, "zdlFiles=" + path(tempDir), "format=json");
@@ -533,6 +535,7 @@ class LintPluginTest {
 
     @Test
     void aFileThatHasToBeAnEventModelAndIsNotIsAnError() throws Exception {
+        write("orders.zdl", SHOP_ZDL);
         Execution execution = lintEventModel(write("odd.em.yaml", "a: 1\n"), "zdlFiles=" + path(tempDir), "format=json");
 
         assertEquals(1, execution.exitCode(), execution.stderr() + execution.stdout());
@@ -651,6 +654,191 @@ class LintPluginTest {
         assertEquals(1, log.lines().filter(line -> line.contains("WARN") && line.contains("other.zdl")).count(), log);
         var failure = assertThrows(RuntimeException.class, named::check);
         assertTrue(failure.getMessage().contains("other.zdl"), failure.getMessage());
+    }
+
+    /** The detail of an order is where `placeOrder` goes in this ZDL, and in {@link #orders} it goes back to the list. */
+    private static final String PAGES_ZDL = """
+            config { id "urn:com.acme:shop" }
+            @aggregate
+            entity Order { name String required }
+            input OrderInput { name String required }
+            @ui("/orders")
+            service OrderService for (Order) {
+                @get listOrders() Order[]
+                @get("/{id}") getOrder(id) Order
+                @post placeOrder(OrderInput) Order withEvents OrderPlaced
+                @ui(onSuccess: "redirect:orderDetails") @post repeatOrder(OrderInput) Order withEvents OrderPlaced
+            }
+            event OrderPlaced { name String }
+            """;
+
+    private static String orders(String command) {
+        return """
+                eventmodeling
+
+                tf 01 rmo Shop.listOrders
+                tf 02 ui Client.Orders
+                rf 03 rmo Shop.getOrder
+                tf 04 ui Client.Order
+                tf 05 cmd Shop.%s
+                tf 06 evt Shop.OrderPlaced
+                tf 07 rmo Shop.listOrders
+                tf 08 ui Client.Orders
+                """.formatted(command);
+    }
+
+    private static List<JsonNode> conflicts(JsonNode report) {
+        var conflicts = new ArrayList<JsonNode>();
+        report.path("diagnostics").forEach(diagnostic -> {
+            if ("nav.destination-conflict".equals(diagnostic.path("ruleId").asText())) conflicts.add(diagnostic);
+        });
+        return conflicts;
+    }
+
+    @Test
+    void aCommandThatGoesToAnotherScreenInTheZdlIsReportedThereWithItsFix() throws Exception {
+        Files.createDirectories(tempDir.resolve("models"));
+        Path zdl = write("models/shop.zdl", PAGES_ZDL);
+        Path model = write("buy.md", fenced(orders("placeOrder")));
+        String zdls = "zdlFiles=" + path(zdl);
+
+        Execution text = lintEventModel(model, zdls);
+        Execution execution = lintEventModel(model, zdls, "format=json");
+
+        assertEquals(0, text.exitCode(), text.stderr() + text.stdout());
+        assertEquals(1, lintEventModel(model, zdls, "strict=true").exitCode());
+        JsonNode conflict = conflicts(json.readTree(execution.stdout())).get(0);
+        assertEquals("warning", conflict.path("severity").asText());
+        assertEquals("models/shop.zdl", conflict.path("file").asText());
+        assertEquals(9, conflict.path("line").asInt());
+        assertEquals("placeOrder", PAGES_ZDL.lines().toList().get(8).substring(conflict.path("column").asInt() - 1, conflict.path("endColumn").asInt() - 1));
+        assertEquals("buy.md", conflict.path("eventModel").path("file").asText());
+        assertEquals(10, conflict.path("eventModel").path("line").asInt());
+        assertEquals("models/shop.zdl", conflict.path("fix").path("file").asText());
+        assertFalse(conflict.path("fix").path("title").asText().isBlank());
+        assertEquals(1, conflict.path("fix").path("edits").size());
+        assertTrue(text.stdout().contains("models/shop.zdl:9:" + conflict.path("column").asInt() + ": warning nav.destination-conflict "), text.stdout());
+        assertTrue(text.stdout().contains("\n    event model: buy.md:10:"), text.stdout());
+        assertTrue(text.stdout().contains("\n    fix: "), text.stdout());
+        assertTrue(text.stdout().contains("\n        line 9, column 5, insert a line: @ui(onSuccess: \"redirect:ordersList\")\n"), text.stdout());
+        assertEquals(PAGES_ZDL, Files.readString(zdl), "nothing is written");
+
+        Files.writeString(zdl, applied(conflict.path("fix"), PAGES_ZDL));
+        assertEquals("", lintEventModel(model, zdls).stdout());
+    }
+
+    @Test
+    void aFixThatTakesTextOutSaysWhatItReplaces() throws Exception {
+        Path zdl = write("shop.zdl", PAGES_ZDL);
+        Path model = write("buy.mmd", orders("repeatOrder"));
+
+        Execution text = lintEventModel(model, "zdlFiles=" + path(zdl));
+
+        assertTrue(text.stdout().contains("\n        line 10, columns 20 to 42, write: \"redirect:ordersList\"\n"), text.stdout());
+    }
+
+    @Test
+    void theMapIsOfTheFolderAndTheConflictsAreThoseOfTheFile() throws Exception {
+        String zdls = "zdlFiles=" + path(write("shop.zdl", PAGES_ZDL));
+        Path place = write("place.mmd", orders("placeOrder"));
+        // only the other file has the detail as a screen, and without it there is nothing to compare
+        Path repeat = write("repeat.mmd", orders("repeatOrder").replace("rf 03 rmo Shop.getOrder\ntf 04 ui Client.Order\n", ""));
+        // a copy in a subfolder takes no part
+        Files.createDirectories(tempDir.resolve("copies"));
+        write("copies/place.mmd", orders("placeOrder"));
+
+        JsonNode first = json.readTree(lintEventModel(place, zdls, "format=json").stdout());
+        JsonNode second = json.readTree(lintEventModel(repeat, zdls, "format=json").stdout());
+
+        assertEquals(List.of("place.mmd"), conflicts(first).stream().map(conflict -> conflict.path("eventModel").path("file").asText()).toList());
+        assertEquals(List.of("repeat.mmd"), conflicts(second).stream().map(conflict -> conflict.path("eventModel").path("file").asText()).toList());
+    }
+
+    @Test
+    void aConflictOfSeveralEventModelsIsReportedInEachOne() throws Exception {
+        String zdls = "zdlFiles=" + path(write("shop.zdl", PAGES_ZDL));
+        Path agent = write("agent.mmd", orders("placeOrder").replace("Client", "Agent"));
+        Path clerk = write("clerk.mmd", orders("placeOrder").replace("Client", "Clerk"));
+        Path other = write("other.mmd", orders("listOrders").replace("tf 05 cmd Shop.listOrders\ntf 06 evt Shop.OrderPlaced\n", ""));
+
+        for (List<Path> files : List.of(List.of(agent, clerk), List.of(clerk, agent))) {
+            String asked = files.get(0).getFileName().toString();
+            String second = files.get(1).getFileName().toString();
+            Execution text = lintEventModel(files.get(0), zdls);
+            List<JsonNode> conflicts = conflicts(json.readTree(lintEventModel(files.get(0), zdls, "format=json").stdout()));
+
+            assertEquals(1, lintEventModel(files.get(0), zdls, "strict=true").exitCode(), asked);
+            assertTrue(text.stdout().contains("\n    event model: " + asked + ":7:11\n    event model: " + second + ":7:11\n    fix: "), text.stdout());
+            assertEquals(1, conflicts.size());
+            assertEquals(asked, conflicts.get(0).path("eventModel").path("file").asText());
+            assertEquals(conflicts.get(0).path("eventModel"), conflicts.get(0).path("eventModels").get(0));
+            assertEquals(List.of(asked, second), conflicts.get(0).path("eventModels").findValuesAsText("file"));
+        }
+        assertFalse(lintEventModel(other, zdls).stdout().contains("nav.destination-conflict"));
+    }
+
+    @Test
+    void aFileNamedInAnotherCaseIsTheOneOnDisk() throws Exception {
+        write("Shop-domain-model.zdl", PAGES_ZDL.replaceFirst("config .*", ""));
+        write("Buy.mmd", orders("placeOrder"));
+        assumeTrue(Files.exists(tempDir.resolve("buy.MMD")), "only where the file system ignores the case");
+
+        String zdls = "zdlFiles=" + path(tempDir.resolve("SHOP-DOMAIN-MODEL.ZDL"));
+        Execution execution = lintEventModel(tempDir.resolve("buy.MMD"), zdls, "format=json");
+
+        assertEquals(1, lintEventModel(tempDir.resolve("buy.MMD"), zdls, "strict=true").exitCode());
+        List<JsonNode> conflicts = conflicts(json.readTree(execution.stdout()));
+        assertEquals(1, conflicts.size(), execution.stdout() + execution.stderr());
+        assertEquals("Shop-domain-model.zdl", conflicts.get(0).path("file").asText());
+        assertEquals(List.of("Buy.mmd"), conflicts.get(0).path("eventModels").findValuesAsText("file"));
+
+        write("Flow.zfl", "");
+        var offer = new EventModelSource.Offer(List.of("shop-domain-model.zdl", "."), List.of("FLOW.ZFL", "."), tempDir);
+        assertEquals(List.of("Shop-domain-model.zdl"), relative(offer.zdls(path(tempDir.resolve("Buy.mmd")))));
+        assertEquals(List.of("Flow.zfl"), relative(offer.zfls(path(tempDir.resolve("Buy.mmd")))));
+    }
+
+    @Test
+    void aZdlFilesWithoutAnyZdlIsAToolFailure() throws Exception {
+        Path model = write("buy.mmd", diagram("OrderPlaced"));
+        Path empty = Files.createDirectories(tempDir.resolve("models"));
+
+        for (String zdls : List.of(path(empty), "")) {
+            Execution execution = lintEventModel(model, "zdlFiles=" + zdls);
+            assertEquals(2, execution.exitCode(), execution.stdout());
+            assertTrue(execution.stderr().contains("There is no ZDL in zdlFiles"), execution.stderr());
+        }
+    }
+
+    @Test
+    void aZdlFilesWhoseOnlyZdlCannotBeReadIsAFailureToo() throws Exception {
+        Path zdl = write("orders.zdl", SHOP_ZDL);
+        String model = path(write("buy.mmd", diagram("OrderPlaced")));
+        var source = EventModelSource.load(model, new EventModelSource.Offer(List.of(path(tempDir)), null, tempDir));
+        Files.delete(zdl);
+
+        assertTrue(assertThrows(RuntimeException.class, source::check).getMessage().contains("There is no ZDL in zdlFiles"));
+    }
+
+    @Test
+    void withoutZdlsAMissingModuleIsANote() throws Exception {
+        String model = path(write("buy.mmd", diagram("OrderPlaced")));
+
+        var findings = EventModelSource.load(model, new EventModelSource.Offer(null, null, tempDir)).check().getFindings();
+
+        assertEquals(List.of("em.module-missing"), findings.stream().map(finding -> finding.getRuleId()).toList());
+        assertEquals(LintDiagnostic.Severity.note, LintContext.severity(findings.get(0).getSeverity()));
+    }
+
+    private static String applied(JsonNode fix, String text) {
+        assertEquals(1, fix.path("edits").size());
+        JsonNode edit = fix.path("edits").get(0);
+        var lines = text.split("\n", -1);
+        int start = 0;
+        for (int line = 1; line < edit.path("line").asInt(); line++) start += lines[line - 1].length() + 1;
+        int end = 0;
+        for (int line = 1; line < edit.path("endLine").asInt(); line++) end += lines[line - 1].length() + 1;
+        return text.substring(0, start + edit.path("column").asInt() - 1) + edit.path("newText").asText() + text.substring(end + edit.path("endColumn").asInt() - 1);
     }
 
     private JsonNode finding(Execution execution, String ruleId) throws Exception {
