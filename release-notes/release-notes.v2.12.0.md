@@ -20,6 +20,12 @@
 - `zdlFiles` without any ZDL is a tool failure (exit code 2).
 - `zflFile` also warns about the services, commands and events that the ZDL of a system lacks (`zfl.zdl.*`). With `strict=true` these warnings fail the run.
 
+### `@skip` on inputs, outputs and events
+
+- Nothing is generated for inputs, outputs and events with `@skip`, so they can be the base of others with `@copy`.
+- Events with `@skip` are also left out of the event publishers, mappers, AsyncAPI and Markdown. If a method emits one in `withEvents` it is not emitted, with a warning.
+- An input or output with `@skip` that a method uses keeps its schema in OpenAPI and AsyncAPI, and its class must exist.
+
 ### Backend: creation from `@transition(to)`
 
 - A service method with `@transition(to: X)` and no `from`, no id, returning the entity (singular, not Optional) is generated as a creation (Java and Kotlin): input mapped onto a new entity, lifecycle field set to `X`, `repository.save`, then events. With several `to` states a `TODO CUSTOM_REQUIRED` picks one. Optional returns are not creations and keep the previous body.

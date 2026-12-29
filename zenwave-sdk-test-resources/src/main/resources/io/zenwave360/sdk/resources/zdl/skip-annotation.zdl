@@ -1,0 +1,50 @@
+config {
+    title "Members"
+    basePackage "io.example.members"
+    persistence jpa
+}
+
+@aggregate
+entity Member {
+    name String required
+}
+
+@skip
+input MemberData {
+    name String required
+}
+
+@copy(MemberData)
+input RegisterMember {
+    source String
+}
+
+@skip
+output MemberSummary {
+    name String
+}
+
+@copy(MemberSummary)
+output MemberDetails {
+    active Boolean
+}
+
+@skip
+event MemberDecision {
+    memberId String required
+    reason String
+}
+
+@copy(MemberDecision)
+event MemberApproved {
+}
+
+@copy(MemberDecision)
+event MemberRejected {
+}
+
+service MembersService for (Member) {
+    registerMember(RegisterMember) Member withEvents [MemberDecision|MemberApproved]
+    rejectMember(id) Member withEvents MemberDecision MemberRejected
+    touchMember(id) MemberDetails withEvents MemberDecision
+}

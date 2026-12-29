@@ -66,7 +66,7 @@ final class ServiceHelperFormatter {
         }
         return inputs.stream().map(input -> {
             var entity = JSONPath.get(zdlModel, "$.allEntitiesAndEnums." + input);
-            if (entity != null && !"entities".equals(JSONPath.get(entity, "type"))) {
+            if (entity != null && !"entities".equals(JSONPath.get(entity, "type")) && !JSONPath.get(entity, "options.skip", false)) {
                 return entity;
             }
             return null;
@@ -81,7 +81,7 @@ final class ServiceHelperFormatter {
         }
         return outputs.stream().map(output -> {
             var entity = JSONPath.get(zdlModel, "$.allEntitiesAndEnums." + output);
-            if (entity != null && !"entities".equals(JSONPath.get(entity, "type"))) {
+            if (entity != null && !"entities".equals(JSONPath.get(entity, "type")) && !JSONPath.get(entity, "options.skip", false)) {
                 return entity;
             }
             return null;

@@ -171,13 +171,13 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
             }
         }
 
-        List<Map<String, Object>> inputs = JSONPath.get(apiModel, "$.inputs[*]", Collections.emptyList());
+        List<Map<String, Object>> inputs = notSkipped(JSONPath.get(apiModel, "$.inputs[*]", Collections.emptyList()));
         for (Map<String, Object> input : inputs) {
             for (TemplateInput template : templates.inputTemplates) {
                 generatedProjectFiles.inputs.addAll((String) input.get("name"), generateTemplateOutput(contextModel, template, Map.of("entity", input)));
             }
         }
-        List<Map<String, Object>> outputs = JSONPath.get(apiModel, "$.outputs[*]", Collections.emptyList());
+        List<Map<String, Object>> outputs = notSkipped(JSONPath.get(apiModel, "$.outputs[*]", Collections.emptyList()));
         for (Map<String, Object> output : outputs) {
             for (TemplateInput template : templates.outputTemplates) {
                 generatedProjectFiles.outputs.addAll((String) output.get("name"), generateTemplateOutput(contextModel, template, Map.of("entity", output)));
@@ -317,6 +317,11 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
             Maps.deepMerge(options, Maps.copy(configuration.getOptions()));
         }
         return options;
+    }
+
+    /** Inputs and outputs with {@code @skip} stay in the ZDL model but no template is rendered for them. */
+    private static List<Map<String, Object>> notSkipped(List<Map<String, Object>> entities) {
+        return entities.stream().filter(entity -> !ZDLFindUtils.isSkipped(entity)).toList();
     }
 
     private void warnListenersNotGenerated(Map<String, Object> apiModel) {

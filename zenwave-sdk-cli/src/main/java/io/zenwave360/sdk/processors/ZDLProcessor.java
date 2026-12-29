@@ -9,6 +9,7 @@ import io.zenwave360.sdk.zdl.layouts.ProjectLayout;
 import io.zenwave360.sdk.zdl.model.JavaZdlModel;
 import io.zenwave360.sdk.zdl.utils.ZDLAnnotator;
 import io.zenwave360.sdk.zdl.utils.ZDLCallsUtils;
+import io.zenwave360.sdk.zdl.utils.ZDLFindUtils;
 import org.apache.commons.lang3.Strings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,6 +60,7 @@ public class ZDLProcessor extends AbstractBaseProcessor {
         }
 
         processCopyAnnotation(zdlModel);
+        removeSkippedEvents(zdlModel);
 
         var zdlJavaModel = new JavaZdlModel(zdlModel);
         zdlModel.put("javaModel", zdlJavaModel);
@@ -187,6 +189,43 @@ public class ZDLProcessor extends AbstractBaseProcessor {
 
             entityFields.clear();
             entityFields.putAll(copiedFields);
+        }
+    }
+
+    /**
+     * Events with {@code @skip} do not exist for the generators: they are not in {@code zdl.events} nor in the
+     * {@code withEvents} of methods and aggregate commands, so no class, publisher method, mapper, message or schema.
+     * They can still be the base of others: call it after {@code @copy} is processed.
+     */
+    protected void removeSkippedEvents(Map<String, Object> zdlModel) {
+        Map<String, Object> events = JSONPath.get(zdlModel, "$.events", Map.of());
+        var skipped = events.keySet().stream().filter(name -> ZDLFindUtils.isSkipped((Map) events.get(name))).collect(Collectors.toSet());
+        if (skipped.isEmpty()) {
+            return;
+        }
+        events.keySet().removeAll(skipped);
+
+        var methods = new ArrayList<Map<String, Object>>();
+        methods.addAll(JSONPath.get(zdlModel, "$.services[*].methods[*]", List.of()));
+        methods.addAll(JSONPath.get(zdlModel, "$.aggregates[*].commands[*]", List.of()));
+        for (var method : methods) {
+            var skippedInMethod = ZDLFindUtils.methodEventsFlatList(method).stream().filter(skipped::contains).toList();
+            if (skippedInMethod.isEmpty()) {
+                continue;
+            }
+            log.warn("{} emits events with @skip, they are not generated: {}", method.get("name"), String.join(", ", skippedInMethod));
+            var withEvents = new ArrayList<Object>();
+            for (Object event : (List<?>) method.get("withEvents")) {
+                if (event instanceof List<?> alternatives) {
+                    var remaining = alternatives.stream().filter(name -> !skipped.contains(name)).toList();
+                    if (!remaining.isEmpty()) {
+                        withEvents.add(remaining);
+                    }
+                } else if (!skipped.contains(event)) {
+                    withEvents.add(event);
+                }
+            }
+            method.put("withEvents", withEvents);
         }
     }
 

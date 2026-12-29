@@ -52,6 +52,23 @@ Visit https://www.zenwave360.io/docs/zenwave-sdk/backend-application for complet
 | `skipFormatting`                  | Skip java sources output formatting                                                                                                                                  | boolean          | false                   |                                                                                                                                                            |
 | `haltOnFailFormatting`            | Halt on formatting errors                                                                                                                                            | boolean          | true                    |                                                                                                                                                            |
 
+## Inputs, outputs and events that are not generated
+
+Use `@skip` for the base of others with `@copy`:
+
+```zdl
+@skip
+event MembershipDecision {
+    membershipId String required
+}
+
+@copy(MembershipDecision)
+event MembershipApproved {
+}
+```
+
+Only `MembershipApproved` is generated, with the fields of both. An event with `@skip` has no methods in the event publishers and is never emitted, even if it is in `withEvents`.
+
 ## Spring Modulith
 
 Each ZDL is a module: set its `moduleBasePackage` in the ZDL config, and the `basePackage` and the common package shared by all of them in `zenwave-scripts.zw`:

@@ -106,4 +106,14 @@ public class ZdlToMarkdownGeneratorTest {
         }
     }
 
+    @Test
+    public void test_skipped_inputs_outputs_and_events_are_not_in_markdown() throws Exception {
+        String content = parser.loadSpecFile("classpath:io/zenwave360/sdk/resources/zdl/skip-annotation.zdl");
+        for (String markdown : new String[] { ZdlToMarkdownPlugin.generateGlossary(content), ZdlToMarkdownPlugin.generatePlantUML(content) }) {
+            Assertions.assertFalse(markdown.contains("MemberData"), markdown);
+            Assertions.assertFalse(markdown.contains("MemberSummary"), markdown);
+            Assertions.assertFalse(markdown.contains("MemberDecision"), markdown);
+            Assertions.assertTrue(markdown.contains("RegisterMember") && markdown.contains("MemberDetails") && markdown.contains("MemberApproved"), markdown);
+        }
+    }
 }

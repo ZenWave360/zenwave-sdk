@@ -56,5 +56,15 @@ public class ZDLProcessorTest {
         Assertions.assertEquals("Address", JSONPath.get(model, methods + "getAddress.entity"));
     }
 
-
+    /** Events with @skip are the base of others with @copy, and nothing else. */
+    @Test
+    public void testProcessZDL_SkippedEvents() throws Exception {
+        var model = loadZDL("classpath:io/zenwave360/sdk/resources/zdl/skip-annotation.zdl");
+        Assertions.assertEquals(java.util.Set.of("MemberApproved", "MemberRejected"), JSONPath.get(model, "$.zdl.events", Map.of()).keySet());
+        Assertions.assertEquals(java.util.Set.of("memberId", "reason"), JSONPath.get(model, "$.zdl.events.MemberApproved.fields", Map.of()).keySet());
+        var methods = "$.zdl.services.MembersService.methods.";
+        Assertions.assertEquals(List.of(List.of("MemberApproved")), JSONPath.get(model, methods + "registerMember.withEvents"));
+        Assertions.assertEquals(List.of("MemberRejected"), JSONPath.get(model, methods + "rejectMember.withEvents"));
+        Assertions.assertEquals(List.of(), JSONPath.get(model, methods + "touchMember.withEvents"));
+    }
 }

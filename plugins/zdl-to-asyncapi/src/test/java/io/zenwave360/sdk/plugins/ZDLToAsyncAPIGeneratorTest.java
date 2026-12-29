@@ -421,4 +421,17 @@ public class ZDLToAsyncAPIGeneratorTest {
             }
         }
     }
+
+    /** Events with @skip have no message, channel, operation nor schema. */
+    @Test
+    public void test_zdl_to_asyncapi_skipped_events() throws Exception {
+        for (AsyncapiVersionType version : AsyncapiVersionType.values()) {
+            Map<String, Object> model = loadZDLModelFromResource("classpath:io/zenwave360/sdk/resources/zdl/skip-annotation.zdl");
+            ZDLToAsyncAPIGenerator generator = new ZDLToAsyncAPIGenerator();
+            generator.asyncapiVersion = version;
+            String asyncapi = generator.generate(model).getAllTemplateOutputs().get(0).getContent();
+            Assertions.assertFalse(asyncapi.contains("MemberDecision"), asyncapi);
+            Assertions.assertNotNull(JSONPath.get(mapper.readValue(asyncapi, Map.class), "$.components.schemas.MemberApproved.properties.memberId"), asyncapi);
+        }
+    }
 }

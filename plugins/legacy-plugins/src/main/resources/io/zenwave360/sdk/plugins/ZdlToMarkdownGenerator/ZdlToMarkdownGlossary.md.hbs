@@ -88,6 +88,7 @@
 
 ## <a name="inputs"></a> Service Command Inputs
 {{~#each zdlModel.inputs as |input|}}
+{{~#unless input.options.skip}}
 
 ### <a name="input_{{input.name}}"></a> {{input.name}}
 
@@ -99,11 +100,13 @@
 | {{field.name}} | {{{field.type}}} | {{{field.javadoc}}} | {{~#each field.validations}}{{this.name}} {{/each}} |
     {{~/each}}
 
+{{/unless~}}
 {{/each~}}
 
 
 ## <a name="outputs"></a> Service Command Outputs
 {{~#each zdlModel.outputs as |output|}}
+{{~#unless output.options.skip}}
 
 ### <a name="output_{{output.name}}"></a> {{output.name}}
 
@@ -115,4 +118,5 @@
 | {{field.name}} | {{{field.type}}} | {{{field.javadoc}}} | {{~#each field.validations}}{{this.name}} {{/each}} |
     {{~/each}}
 
+{{/unless~}}
 {{/each~}}
