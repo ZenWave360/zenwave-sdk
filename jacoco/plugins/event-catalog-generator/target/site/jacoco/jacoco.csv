@@ -2,8 +2,8 @@ GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,DomainFrontmatter,0,33,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,Frontmatter,0,3,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ResourceGroupFrontmatter,18,0,0,0,1,0,1,0,1,0
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FlowFrontmatter,0,12,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.FlowActorFrontmatter,0,9,0,0,0,1,0,1,0,1
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FlowFrontmatter,0,12,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.AgentToolFrontmatter,18,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.MessageDetailsPanelFrontmatter,27,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.DomainDetailsPanelFrontmatter,36,0,0,0,1,0,1,0,1,0
@@ -17,11 +17,11 @@ io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.fron
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,DiagramFrontmatter,9,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,QueryFrontmatter,0,24,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ResourcePointerFrontmatter,0,12,0,0,0,1,0,1,0,1
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ContainerDetailsPanelFrontmatter,15,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ChannelDetailsPanelFrontmatter,33,0,0,0,1,0,1,0,1,0
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ContainerDetailsPanelFrontmatter,15,0,0,0,1,0,1,0,1,0
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.EntityPropertyItemsFrontmatter,0,6,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.OperationFrontmatter,0,12,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,ChannelFrontmatter,0,30,0,0,0,1,0,1,0,1
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.EntityPropertyItemsFrontmatter,0,6,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.EntityPropertyFrontmatter,0,30,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.DataProductOutputFrontmatter,12,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.SidebarFrontmatter,15,0,0,0,1,0,1,0,1,0
@@ -35,8 +35,8 @@ io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.fron
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,CommandFrontmatter,0,24,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.DraftFrontmatter,0,9,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,EntityFrontmatter,0,24,0,0,0,1,0,1,0,1
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.MessagePointerFrontmatter,0,21,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.DeprecatedFrontmatter,0,9,0,0,0,1,0,1,0,1
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.MessagePointerFrontmatter,0,21,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ChannelParameterFrontmatter,15,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,EventFrontmatter,0,24,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.DiagramDetailsPanelFrontmatter,15,0,0,0,1,0,1,0,1,0
@@ -44,18 +44,18 @@ io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.fron
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,DataProductFrontmatter,15,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.FlowMenuFrontmatter,9,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.BadgeFrontmatter,0,18,0,0,0,1,0,1,0,1
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ServiceDetailsPanelFrontmatter,30,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,ContainerFrontmatter,30,0,0,0,1,0,1,0,1,0
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ServiceDetailsPanelFrontmatter,30,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.OwnerFrontmatter,0,6,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ChannelMessageFrontmatter,0,15,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.DetailPanelPropertyFrontmatter,6,0,0,0,1,0,1,0,1,0
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.FlowNextStepFrontmatter,0,9,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.StylesFrontmatter,9,0,0,0,1,0,1,0,1,0
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.FlowNextStepFrontmatter,0,9,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.EntityDetailsPanelFrontmatter,24,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterMapper.new TypeReference() {...},0,3,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.AgentModelFrontmatter,12,0,0,0,1,0,1,0,1,0
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterMapper,0,17,0,0,0,4,0,2,0,2
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.SpecificationFrontmatter,0,15,0,0,0,1,0,1,0,1
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterMapper,0,17,0,0,0,4,0,2,0,2
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterPlugin,0,42,3,3,0,8,3,2,0,2
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogArchitectureLoader,18,188,3,5,3,37,3,6,0,5
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterGenerator.Page,1,23,1,1,0,3,1,2,0,2
@@ -77,8 +77,8 @@ io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,Even
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogFileWriter.new SimpleFileVisitor() {...},0,44,0,6,0,12,0,7,0,4
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogFileWriter.new SimpleFileVisitor() {...},11,49,2,6,1,8,2,6,1,3
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterGenerator.FrontmatterBlock,0,9,0,0,0,1,0,1,0,1
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogFileWriter.new SimpleFileVisitor() {...},0,55,0,0,0,7,0,3,0,3
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogZflProcessor.ProjectedStep,0,149,0,4,0,14,0,9,0,7
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogFileWriter.new SimpleFileVisitor() {...},0,55,0,0,0,7,0,3,0,3
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogAsyncApiProcessor,144,817,39,83,23,141,36,47,3,19
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogGenerator,181,3467,82,272,34,579,72,184,1,78
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogOperationProcessor,161,870,36,68,21,157,38,45,2,29
