@@ -101,23 +101,23 @@ jbang alias add --name=zw  --force \
     --repos=mavencentral,releases=https://www.zenwave360.io/maven-releases/ \
     --deps=\
 org.slf4j:slf4j-simple:1.7.36,\
-io.zenwave360.sdk.plugins:asyncapi-spring-cloud-streams3:2.12.0,\
-io.zenwave360.sdk.plugins:asyncapi-jsonschema2pojo:2.12.0,\
-io.zenwave360.sdk.plugins:avro-schema-compiler:2.12.0,\
+io.zenwave360.sdk.plugins:asyncapi-spring-cloud-streams3:2.12.1,\
+io.zenwave360.sdk.plugins:asyncapi-jsonschema2pojo:2.12.1,\
+io.zenwave360.sdk.plugins:avro-schema-compiler:2.12.1,\
 org.apache.avro:avro-compiler:1.12.0,\
 org.apache.commons:commons-lang3:3.20.0,\
-io.zenwave360.sdk.plugins:asyncapi-generator:2.12.0,\
-io.zenwave360.sdk.plugins:openapi-spring-webtestclient:2.12.0,\
-io.zenwave360.sdk.plugins:openapi-karate:2.12.0,\
-io.zenwave360.sdk.plugins:backend-application-default:2.12.0,\
-io.zenwave360.sdk.plugins.customizations:kotlin-backend-application:2.12.0,\
-io.zenwave360.sdk.plugins:zdl-to-openapi:2.12.0,\
-io.zenwave360.sdk.plugins:zdl-to-asyncapi:2.12.0,\
-io.zenwave360.sdk.plugins:legacy-plugins:2.12.0,\
-io.zenwave360.sdk.plugins:openapi-controllers:2.12.0,\
-io.zenwave360.sdk.plugins:asyncapi-ops:2.12.0,\
-io.zenwave360.sdk.plugins:event-catalog-generator:2.12.0 \
-    io.zenwave360.sdk:zenwave-sdk-cli:2.12.0
+io.zenwave360.sdk.plugins:asyncapi-generator:2.12.1,\
+io.zenwave360.sdk.plugins:openapi-spring-webtestclient:2.12.1,\
+io.zenwave360.sdk.plugins:openapi-karate:2.12.1,\
+io.zenwave360.sdk.plugins:backend-application-default:2.12.1,\
+io.zenwave360.sdk.plugins.customizations:kotlin-backend-application:2.12.1,\
+io.zenwave360.sdk.plugins:zdl-to-openapi:2.12.1,\
+io.zenwave360.sdk.plugins:zdl-to-asyncapi:2.12.1,\
+io.zenwave360.sdk.plugins:legacy-plugins:2.12.1,\
+io.zenwave360.sdk.plugins:openapi-controllers:2.12.1,\
+io.zenwave360.sdk.plugins:asyncapi-ops:2.12.1,\
+io.zenwave360.sdk.plugins:event-catalog-generator:2.12.1 \
+    io.zenwave360.sdk:zenwave-sdk-cli:2.12.1
 ```
 
 ## Available Plugins

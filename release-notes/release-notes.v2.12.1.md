@@ -1,4 +1,4 @@
-## What's Changed in 2.13.0
+## What's Changed in 2.12.1
 
 ### Lint: all the files of a project
 
