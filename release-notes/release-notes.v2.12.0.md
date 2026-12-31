@@ -4,7 +4,7 @@ Uses `dsl-kotlin` 1.14.0, `json-schema-ref-parser-kmp` 0.9.26, `asyncapi-parser-
 
 ### AsyncAPI JSON Schema: incremental builds
 
-- Set `minimalUpdate=true` to preserve unchanged generated files and avoid unnecessary recompilation. Changed and new files are updated; obsolete files are left untouched.
+- Set `minimalUpdate=true` to preserve unchanged generated files and avoid unnecessary recompilation. Changed and new files are updated; obsolete files are left untouched. By @notreal13 in #185.
 
 ### JSON Schema: nested `allOf`
 
