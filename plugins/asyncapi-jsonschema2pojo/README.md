@@ -19,6 +19,21 @@ jbang zw -p io.zenwave360.sdk.plugins.AsyncApiJsonSchema2PojoPlugin \
     targetFolder=.
 ```
 
+## Incremental builds
+
+Set `minimalUpdate=true` to preserve the modification time of byte-identical files across runs.
+The plugin generates both native AsyncAPI models and external JSON Schema models in a temporary directory next to the source directory.
+It then moves only new or changed files into place. Files no longer generated remain on disk.
+Enable DEBUG logging for `AsyncApiJsonSchema2PojoGenerator` to see which files were skipped.
+The parent directory must be writable. The plugin attempts an atomic move for each file.
+If the filesystem does not support atomic moves, the plugin retries with a regular move that can replace an existing file.
+Other move errors and failed retries stop the build. Earlier updates remain in place.
+Replacing a changed file can change its permissions or ACL; a symbolic link at that file path is replaced rather than followed.
+
+A clean build removes obsolete models only if the build cleans the generated source directory.
+With `targetFolder=.` and the default `sourceFolder=src/main/java`, remove obsolete generated files individually.
+The plugin rejects `minimalUpdate=true` together with `jsonschema2pojo.removeOldOutput=true`.
+
 ## Overlays
 
 Use `apiOverlayFiles` to patch the AsyncAPI source before dereferencing and `allOf` merge.
@@ -43,6 +58,7 @@ Overlay files are applied in order. This is intended for local files and file-ba
 | `targetFolder`             | Target folder to generate code to.                                                                                                                                    | File                        |             |            |
 | `modelPackage`             | Java Models package name                                                                                                                                              | String                      |             |            |
 | `generatedAnnotationClass` | Annotation class to mark generated code (e.g. `org.springframework.aot.generate.Generated`). When retained at runtime, this prevents code coverage tools like Jacoco from including generated classes in coverage reports. | Class<? extends Annotation> |             |            |
+| `minimalUpdate`            | Write only new or changed files.                                                                                                                                       | Boolean                     | false       |            |
 | `generateMessageKeys`      | Generate POJOs for message binding keys (e.g. Kafka `bindings.kafka.key`) declared in selected messages.                                                             | Boolean                     | false       |            |
 | `generateMessageHeaders`   | Generate POJOs for application headers declared on selected messages or inherited from message traits.                                                               | Boolean                     | false       |            |
 | `generateBindingHeaders`   | Generate POJOs for protocol binding header schemas (HTTP/JMS/MQTT) declared in selected messages.                                                                    | Boolean                     | false       |            |

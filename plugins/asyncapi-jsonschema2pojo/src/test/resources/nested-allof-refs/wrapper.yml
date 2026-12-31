@@ -1,0 +1,9 @@
+components:
+  schemas:
+    Wrapper:
+      type: object
+      properties:
+        service:
+          description: Level 2
+          allOf:
+            - $ref: ./service.yml#/components/schemas/Service

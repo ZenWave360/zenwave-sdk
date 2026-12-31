@@ -74,7 +74,7 @@
 
 		<dependency>
 			<groupId>io.zenwave360.sdk.plugins</groupId>
-			<artifactId>zdl-to-markdown</artifactId>
+			<artifactId>legacy-plugins</artifactId>
 			<version>${project.version}</version>
 		</dependency>
 

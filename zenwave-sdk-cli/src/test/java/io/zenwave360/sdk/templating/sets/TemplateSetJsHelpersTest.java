@@ -98,6 +98,22 @@ class TemplateSetJsHelpersTest {
     }
 
     @Test
+    void errorOfACallFollowedByAMemberAccessIsKept() throws IOException {
+        ScriptHelperEngine js = ScriptHelperEngine.load(List.of(new ScriptHelperEngine.Script("t.js", """
+                function _bad() { throw new Error('the real message'); }
+                function member() { return _bad().x; }
+                """)));
+        var engine = new HandlebarsEngine();
+        engine.getHandlebars().registerHelper("member", js.helper("member"));
+        Throwable error = assertThrows(Exception.class, () -> engine.processInline("{{member}}", new HashMap<>(model())));
+        StringBuilder messages = new StringBuilder();
+        for (Throwable t = error; t != null; t = t.getCause()) {
+            messages.append(t.getMessage()).append('\n');
+        }
+        assertTrue(messages.toString().contains("the real message"), messages.toString());
+    }
+
+    @Test
     void thisIsCurrentContextAndParamsAreOnlyThoseWritten() throws IOException {
         var engine = new HandlebarsEngine();
         ScriptHelperEngine js = ScriptHelperEngine.load(List.of(new ScriptHelperEngine.Script("t.js", """

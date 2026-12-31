@@ -15,6 +15,11 @@ public class ZDLFindUtils {
         return !(JSONPath.get(model, "$.entity.options[?(" + annotationsFilter + ")]", List.of())).isEmpty();
     }
 
+    /** Whether an entity, enum, input, output or event has the {@code @skip} annotation. */
+    public static boolean isSkipped(Map<String, Object> entity) {
+        return Boolean.TRUE.equals(JSONPath.get(entity, "$.options.skip"));
+    }
+
     public static List<String> findAllServiceFacingEntities(Map<String, Object> model) {
         var serviceEntities = ZDLFindUtils.findMethodParameterAndReturnTypes(model);
         return ZDLFindUtils.findDependentEntities(model, serviceEntities);

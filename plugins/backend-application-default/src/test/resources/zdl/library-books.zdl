@@ -1,0 +1,75 @@
+config {
+    title "Books"
+    basePackage "io.zenwave360.example"
+    moduleBasePackage "io.zenwave360.example.books"
+    persistence jpa
+}
+
+@aggregate
+@lifecycle(field: status, initial: AVAILABLE)
+entity Book {
+    title String required
+    status BookStatus
+}
+
+enum BookStatus {
+    AVAILABLE, RETIRED
+}
+
+@aggregate
+entity Shelf {
+    code String required
+}
+
+input BookInput {
+    title String required
+}
+
+output ShelfSummary {
+    code String
+}
+
+event BooksCreated {
+    title String
+}
+
+event BookRetired {
+    title String
+}
+
+event OverdueCheckRequested {
+    title String
+}
+
+event ShelfRemoved {
+    code String
+}
+
+service BooksService for (Book) {
+
+    // creation that returns a list
+    createBooks(BookInput) Book[] withEvents BooksCreated
+
+    // no parameters to map the event from
+    checkOverdue() withEvents OverdueCheckRequested
+
+    // logical deletion
+    @delete
+    @transition(from: AVAILABLE, to: RETIRED)
+    retireBook(id) Book withEvents BookRetired
+}
+
+service ShelvesService for (Shelf) {
+
+    // physical deletions that return what they delete
+    deleteShelf(id) Shelf withEvents ShelfRemoved
+
+    @delete
+    removeShelf(id) Shelf? withEvents ShelfRemoved
+
+    @delete
+    clearShelf(id) ShelfSummary
+
+    @delete
+    dropShelf(id)
+}

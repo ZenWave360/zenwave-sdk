@@ -14,6 +14,7 @@ import io.zenwave360.sdk.utils.AsyncAPIUtils;
 import io.zenwave360.sdk.utils.JSONPath;
 import io.zenwave360.sdk.utils.NamingUtils;
 import io.zenwave360.sdk.zdl.GeneratedProjectFiles;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.jsonschema2pojo.*;
 import org.jsonschema2pojo.exception.ClassAlreadyExistsException;
@@ -28,6 +29,10 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -36,6 +41,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.jsonschema2pojo.SourceType.JSONSCHEMA;
 import static org.jsonschema2pojo.SourceType.YAMLSCHEMA;
@@ -70,6 +76,9 @@ public class AsyncApiJsonSchema2PojoGenerator extends AbstractAsyncapiGenerator 
     @DocumentedOption(description = "Source folder inside folder to generate code to.")
     public String sourceFolder = "src/main/java";
 
+    @DocumentedOption(description = "Write only new or changed files, preserving timestamps of identical files.")
+    public boolean minimalUpdate = false;
+
     private File targetSourceFolder;
 
     /**
@@ -97,16 +106,67 @@ public class AsyncApiJsonSchema2PojoGenerator extends AbstractAsyncapiGenerator 
         // for example, belong to a message whose payload is Avro.
         var jsonMessages = AsyncAPIUtils.extractMessages(apiModel, ignored -> true, operationIds, messageNames);
 
+        if (minimalUpdate && Boolean.parseBoolean(jsonschema2pojo.get("removeOldOutput"))) {
+            throw new IllegalArgumentException("minimalUpdate cannot be combined with jsonschema2pojo.removeOldOutput");
+        }
         targetSourceFolder = new File(targetFolder, sourceFolder);
 
         try {
-            targetSourceFolder.mkdirs();
-            generate(apiModel, jsonMessages);
+            if (minimalUpdate) {
+                generateMinimalUpdate(apiModel, jsonMessages, targetSourceFolder);
+            } else {
+                targetSourceFolder.mkdirs();
+                generate(apiModel, jsonMessages);
+            }
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
 
         return new GeneratedProjectFiles();
+    }
+
+    private void generateMinimalUpdate(Model apiModel, List<Map<String, Object>> messages, File destination) throws IOException, URISyntaxException {
+        Path output = Files.createDirectories(destination.toPath()).toRealPath();
+        if (output.getParent() == null) {
+            throw new IOException("minimalUpdate requires a source directory below the filesystem root");
+        }
+        Path staging = Files.createTempDirectory(output.getParent(), ".zenwave-");
+        try (StagingDirectory ignored = new StagingDirectory(staging)) {
+            targetSourceFolder = staging.toFile();
+            generate(apiModel, messages);
+            try (Stream<Path> paths = Files.walk(staging)) {
+                for (Path file : paths.filter(Files::isRegularFile).toList()) {
+                    updateFile(file, output.resolve(staging.relativize(file)));
+                }
+            }
+        } finally {
+            targetSourceFolder = destination;
+        }
+    }
+
+    private record StagingDirectory(Path path) implements AutoCloseable {
+        @Override
+        public void close() throws IOException {
+            FileUtils.deleteDirectory(path.toFile());
+        }
+    }
+
+    private void updateFile(Path file, Path target) throws IOException {
+        if (Files.exists(target)) {
+            if (!Files.isRegularFile(target)) {
+                throw new IOException("Cannot replace non-regular file " + target);
+            }
+            if (Files.mismatch(file, target) == -1) {
+                log.debug("Skipping unchanged file {}", target);
+                return;
+            }
+        }
+        Files.createDirectories(target.getParent());
+        try {
+            Files.move(file, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(file, target, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     public void generate(Model apiModel, List<Map<String, Object>> messages) throws IOException, URISyntaxException {

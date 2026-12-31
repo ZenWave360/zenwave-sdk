@@ -71,4 +71,18 @@ class ProjectLayoutTest {
                 () -> assertEquals("io.example.customer.infrastructure", layout.infrastructureRepositoryPackage),
                 () -> assertEquals("io.example.customer.adapters.events", layout.adaptersEventsPackage));
     }
+
+    /** {@code moduleBasePackage} in the ZDL config is the package of the module, not only the base of the others. */
+    @Test
+    void plainPackageOptionIsTheValueOfThatPackage() {
+        var layout = new CleanHexagonalProjectLayout().processedLayout(Map.of(
+                "basePackage", "io.example",
+                "moduleBasePackage", "io.example.orders",
+                "layout", new java.util.HashMap<>(Map.of("commonPackage", "{{basePackage}}.common"))));
+        assertAll(
+                () -> assertEquals("io.example", layout.basePackage),
+                () -> assertEquals("io.example.orders", layout.moduleBasePackage),
+                () -> assertEquals("io.example.common", layout.commonPackage),
+                () -> assertEquals("io.example.orders.core.domain", layout.entitiesPackage));
+    }
 }

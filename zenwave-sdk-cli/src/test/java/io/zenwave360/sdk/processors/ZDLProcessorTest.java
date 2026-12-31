@@ -6,6 +6,11 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 import io.zenwave360.sdk.parsers.ZDLParser;
 import io.zenwave360.sdk.utils.JSONPath;
@@ -56,5 +61,66 @@ public class ZDLProcessorTest {
         Assertions.assertEquals("Address", JSONPath.get(model, methods + "getAddress.entity"));
     }
 
+    /** Events with @skip are the base of others with @copy, and nothing else. */
+    @Test
+    public void testProcessZDL_SkippedEvents() throws Exception {
+        var model = loadZDL("classpath:io/zenwave360/sdk/resources/zdl/skip-annotation.zdl");
+        Assertions.assertEquals(java.util.Set.of("MemberApproved", "MemberRejected"), JSONPath.get(model, "$.zdl.events", Map.of()).keySet());
+        Assertions.assertEquals(java.util.Set.of("memberId", "reason"), JSONPath.get(model, "$.zdl.events.MemberApproved.fields", Map.of()).keySet());
+        var methods = "$.zdl.services.MembersService.methods.";
+        Assertions.assertEquals(List.of(List.of("MemberApproved")), JSONPath.get(model, methods + "registerMember.withEvents"));
+        Assertions.assertEquals(List.of("MemberRejected"), JSONPath.get(model, methods + "rejectMember.withEvents"));
+        Assertions.assertEquals(List.of(), JSONPath.get(model, methods + "touchMember.withEvents"));
+    }
 
+    /** Chains of @copy do not depend on the order of the declarations. */
+    @Test
+    public void testProcessZDL_CopyChainDeclaredBeforeItsBases() throws Exception {
+        for (String type : List.of("entity", "input", "output", "event")) {
+            var zdl = """
+                    @copy(B)
+                    TYPE A {
+                        a String
+                    }
+
+                    @copy(C)
+                    TYPE B {
+                        b String
+                    }
+
+                    TYPE C {
+                        c String required
+                    }
+                    """.replace("TYPE", type);
+            var model = new ZDLProcessor().process(new ZDLParser().withContent(zdl).parse());
+            var section = "event".equals(type) ? "events" : "allEntitiesAndEnums";
+            Map<String, Object> fields = JSONPath.get(model, "$.zdl." + section + ".A.fields");
+            Assertions.assertEquals(List.of("c", "b", "a"), List.copyOf(fields.keySet()), type);
+        }
+    }
+
+    /** The parser copies nothing from a type that does not exist: the processor says so. */
+    @Test
+    public void testProcessZDL_CopyOfUnknownTypeIsLogged() throws Exception {
+        var logger = (Logger) LoggerFactory.getLogger(ZDLProcessor.class);
+        var appender = new ListAppender<ILoggingEvent>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            new ZDLProcessor().process(new ZDLParser().withContent("""
+                    @copy(Missing)
+                    input A {
+                        a String
+                    }
+
+                    @copy(A)
+                    event B {
+                    }
+                    """).parse());
+        } finally {
+            logger.detachAppender(appender);
+        }
+        Assertions.assertEquals(List.of("Error Processing @copy(Missing) in inputs A"),
+                appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList());
+    }
 }

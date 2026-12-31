@@ -2,6 +2,7 @@ package io.zenwave360.sdk.plugins;
 
 import io.zenwave360.sdk.doc.DocumentedOption;
 import io.zenwave360.sdk.options.PersistenceType;
+import io.zenwave360.sdk.plugins.support.ModulithSupport;
 import io.zenwave360.sdk.templating.TemplateInput;
 import io.zenwave360.sdk.utils.JSONPath;
 import io.zenwave360.sdk.zdl.ProjectTemplates;
@@ -87,7 +88,7 @@ public class BackendApplicationProjectTemplates extends ProjectTemplates {
     protected Function<Map<String, Object>,Boolean> skipListenerMappers = (model) ->
             JSONPath.get(model, "$.listenerGroup.mapperBindings", List.of()).isEmpty();
     protected Function<Map<String, Object>,Boolean> skipModulithCommonModule = (model) ->
-        !useSpringModulith || layout.commonPackage.equals(layout.moduleBasePackage);
+        !useSpringModulith || !ModulithSupport.hasCommonModule(layout.asMap());
 
     protected Function<Map<String, Object>,Boolean> skipCleanArchitecture = (model) -> !(layout instanceof CleanHexagonalProjectLayout);
 

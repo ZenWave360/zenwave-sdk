@@ -1,0 +1,19 @@
+components:
+  schemas:
+    Service:
+      type: object
+      properties:
+        amount:
+          description: Level 3
+          allOf:
+            - $ref: ./positive-number.yml#/components/schemas/PositiveNumber
+        code:
+          description: Level 3
+          allOf:
+            - $ref: ./code.yml#/components/schemas/Code
+        rate:
+          description: Level 3
+          allOf:
+            - $ref: ./rate.yml#/components/schemas/Rate
+        label:
+          type: string

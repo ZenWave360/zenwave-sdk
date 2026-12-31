@@ -138,4 +138,35 @@ class ServiceMethodBodyPlannerTest {
         Assertions.assertEquals(MethodBodyCase.ENTITY_LIFECYCLE_UPDATE_REQUIRED, withId.bodyCase());
         Assertions.assertEquals(MethodBodyCase.ENTITY_LIST, onlyTo.bodyCase());
     }
+
+    @Test
+    void planEntityMethodBody_toTransitionWithoutFromAndIdIsCreation() {
+        var create = ServiceMethodBodyPlanner.planEntityMethodBody(
+                Map.of("parameter", "ReserveStockInput", "returnType", "StockReservation", "transition", Map.of("to", "RESERVED")),
+                LIFECYCLE_ENTITY, LIFECYCLE_ENTITY);
+        var noInput = ServiceMethodBodyPlanner.planEntityMethodBody(
+                Map.of("returnType", "StockReservation", "transition", Map.of("to", "RESERVED")),
+                LIFECYCLE_ENTITY, LIFECYCLE_ENTITY);
+        var optional = ServiceMethodBodyPlanner.planEntityMethodBody(
+                Map.of("parameter", "ReserveStockInput", "returnType", "StockReservation", "returnTypeIsOptional", true,
+                        "transition", Map.of("to", "RESERVED")),
+                LIFECYCLE_ENTITY, LIFECYCLE_ENTITY);
+
+        Assertions.assertEquals(MethodBodyCase.ENTITY_TRANSITION_CREATE, create.bodyCase());
+        Assertions.assertEquals(MethodBodyCase.ENTITY_TRANSITION_CREATE, noInput.bodyCase());
+        Assertions.assertEquals(MethodBodyCase.ENTITY_QUERY_BY_INPUT_OPTIONAL, optional.bodyCase());
+    }
+
+    @Test
+    void planEntityMethodBody_deleteThatIsATransitionReturningTheEntityIsATransition() {
+        var entity = Map.<String, Object>of("name", "Order", "lifecycle", Map.of("field", "status"));
+        var transition = Map.of("from", List.of("PLACED"), "to", "REMOVED");
+        var logical = ServiceMethodBodyPlanner.planEntityMethodBody(
+                Map.of("paramId", "id", "returnType", "Order", "transition", transition, "options", Map.of("delete", true)), entity, entity);
+        var physical = ServiceMethodBodyPlanner.planEntityMethodBody(
+                Map.of("paramId", "id", "returnType", "Order", "options", Map.of("delete", true)), entity, entity);
+
+        Assertions.assertEquals(MethodBodyCase.ENTITY_TRANSITION_REQUIRED, logical.bodyCase());
+        Assertions.assertEquals(MethodBodyCase.ENTITY_DELETE, physical.bodyCase());
+    }
 }

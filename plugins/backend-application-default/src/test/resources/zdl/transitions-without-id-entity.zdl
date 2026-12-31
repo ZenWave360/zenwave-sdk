@@ -22,7 +22,17 @@ input ReleaseStockInput {
     reason String
 }
 
+input ReserveStockInput {
+    orderId String required
+    sku String required
+    quantity Integer required
+}
+
 event StockReleased {
+    orderId String
+}
+
+event StockReserved {
     orderId String
 }
 
@@ -37,6 +47,16 @@ service InventoryService for (StockReservation) {
 
     @transition(from: RESERVED, to: CONFIRMED)
     confirmMaybe(ReleaseStockInput) StockReservation?
+
+    // to without from, no id: creation (single to-state, several to-states, Optional is not creation)
+    @transition(to: RESERVED)
+    reserveStock(ReserveStockInput) StockReservation withEvents StockReserved
+
+    @transition(to: [RESERVED, CONFIRMED])
+    reserveOrConfirm(ReserveStockInput) StockReservation
+
+    @transition(to: RESERVED)
+    reserveMaybe(ReserveStockInput) StockReservation?
 
     // with id: must be generated exactly as before
     @transition(from: [RESERVED, CONFIRMED], to: RELEASED)

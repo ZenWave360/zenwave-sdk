@@ -1,7 +1,9 @@
 package {{layout.adaptersEventsMappersPackage}};
 
 import {{layout.coreImplementationMappersCommonPackage}}.BaseMapper;
+{{~#if (eq listenerGroup.type "local")}}
 import {{layout.domainEventsPackage}}.*;
+{{~/if}}
 import {{layout.inboundDtosPackage}}.*;
 
 import org.mapstruct.Mapper;

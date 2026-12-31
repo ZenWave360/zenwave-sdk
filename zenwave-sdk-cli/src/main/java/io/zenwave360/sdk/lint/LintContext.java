@@ -4,19 +4,39 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import io.zenwave360.language.zfl.semantic.ZflSemanticDiagnostic;
 import io.zenwave360.sdk.lint.LintDiagnostic.Severity;
 import io.zenwave360.sdk.utils.JSONPath;
 
-/** What a {@link Linter} sees: the parsed ZDL model of one file, and where to report findings. */
+/** What a {@link Linter} sees: the parsed ZDL or ZFL model, or the event model, of one file, and where to report findings. */
 public final class LintContext {
 
     private final String file;
     private final Map<String, Object> zdlModel;
+    private final ZflSource zfl;
+    private final EventModelSource eventModel;
+    private final List<String> notes = new ArrayList<>();
     private final List<LintDiagnostic> diagnostics = new ArrayList<>();
 
     public LintContext(String file, Map<String, Object> zdlModel) {
         this.file = file;
         this.zdlModel = zdlModel;
+        this.zfl = null;
+        this.eventModel = null;
+    }
+
+    public LintContext(String file, ZflSource zfl) {
+        this.file = file;
+        this.zdlModel = null;
+        this.zfl = zfl;
+        this.eventModel = null;
+    }
+
+    public LintContext(String file, EventModelSource eventModel) {
+        this.file = file;
+        this.zdlModel = null;
+        this.zfl = null;
+        this.eventModel = eventModel;
     }
 
     /** Linted file, relative to the lint root, with forward slashes. */
@@ -24,13 +44,27 @@ public final class LintContext {
         return file;
     }
 
-    /** Raw parser model of the linted ZDL file. */
+    /** Raw parser model of the linted ZDL file, or null when another kind of file is linted. */
     public Map<String, Object> zdlModel() {
         return zdlModel;
     }
 
+    /** The linted ZFL file, or null when another kind of file is linted. */
+    public ZflSource zfl() {
+        return zfl;
+    }
+
+    /** The linted event model, or null when another kind of file is linted. */
+    public EventModelSource eventModel() {
+        return eventModel;
+    }
+
     public boolean hasSyntaxErrors() {
-        List<Map<String, Object>> problems = JSONPath.get(zdlModel, "$.problems[*]", List.of());
+        return eventModel == null && hasSyntaxErrors(zfl != null ? zfl.model() : zdlModel);
+    }
+
+    static boolean hasSyntaxErrors(Map<String, Object> model) {
+        List<Map<String, Object>> problems = JSONPath.get(model, "$.problems[*]", List.of());
         return problems.stream().anyMatch(problem -> {
             Object path = problem.get("path");
             return "syntax".equals(path) || "parser".equals(path);
@@ -60,13 +94,54 @@ public final class LintContext {
         diagnostics.add(new LintDiagnostic(file, line, column, endLine, endColumn, severity, ruleId, message, modelPath));
     }
 
+    /** Reports a finding already located, such as one in a ZDL file that the linted ZFL file reads. */
+    public void report(LintDiagnostic diagnostic) {
+        diagnostics.add(diagnostic);
+    }
+
+    /** Reports a finding of the ZFL checks of dsl-kotlin with its own severity and place. */
+    void report(String ruleId, ZflSemanticDiagnostic finding) {
+        Severity severity = severity(finding.getSeverity());
+        int[] location = null;
+        if (finding.getSourceRef() != null) {
+            int line = finding.getSourceRef().getLine();
+            int column = finding.getSourceRef().getColumn() - 1;
+            location = new int[] {0, 0, line, column, line, column};
+        } else {
+            // a finding about a whole system: at its name
+            for (String system : zfl.lint().getModel().getSystems().keySet()) {
+                if (finding.getMessage().startsWith("System '" + system + "'")) {
+                    location = zfl.systemLocation(system);
+                }
+            }
+        }
+        report(severity, ruleId, finding.getMessage(), null, location);
+    }
+
+    static Severity severity(io.zenwave360.language.zfl.semantic.Severity severity) {
+        return switch (severity) {
+            case ERROR -> Severity.error;
+            case WARNING -> Severity.warning;
+            case INFO -> Severity.note;
+        };
+    }
+
+    /** Something to say of the file that is not a finding. Only the text report has it. */
+    void note(String note) {
+        notes.add(note);
+    }
+
+    List<String> notes() {
+        return notes;
+    }
+
     List<LintDiagnostic> diagnostics() {
         return diagnostics;
     }
 
     private int[] findLocation(String path) {
-        if (path == null) return null;
-        Map<String, Object> locations = JSONPath.get(zdlModel, "$.locations", Map.of());
+        if (path == null || eventModel != null) return null;
+        Map<String, Object> locations = JSONPath.get(zfl != null ? zfl.model() : zdlModel, "$.locations", Map.of());
         if (locations.get(path) instanceof int[] exact) return exact;
         String candidate = path;
         while (candidate.contains(".")) {

@@ -1,6 +1,8 @@
 package {{layout.adaptersEventsPackage}};
 
+{{~#if (eq listenerGroup.type "local")}}
 import {{layout.domainEventsPackage}}.*;
+{{~/if}}
 import {{layout.inboundPackage}}.*;
 import {{layout.inboundDtosPackage}}.*;
 {{~#if listenerGroup.mapperBindings}}

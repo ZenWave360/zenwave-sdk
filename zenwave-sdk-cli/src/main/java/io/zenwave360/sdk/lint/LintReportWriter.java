@@ -14,6 +14,8 @@ import java.util.TreeSet;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.zenwave360.language.eventmodeling.navigation.NavigationEdit;
+import io.zenwave360.language.eventmodeling.navigation.NavigationPlace;
 import io.zenwave360.sdk.ZenWaveException;
 import io.zenwave360.sdk.doc.DocumentedOption;
 import io.zenwave360.sdk.processors.Processor;
@@ -98,8 +100,32 @@ public class LintReportWriter implements Processor {
             }
             report.append("%s:%d:%d: %s %s %s\n".formatted(diagnostic.file(), diagnostic.line(), diagnostic.column(),
                     severity, diagnostic.ruleId(), diagnostic.message()));
+            for (int step = 0; step < diagnostic.trace().size(); step++) {
+                report.append("    %d. %s\n".formatted(step + 1, diagnostic.trace().get(step)));
+            }
+            for (NavigationPlace place : diagnostic.eventModels()) {
+                report.append("    event model: %s:%d:%d\n".formatted(place.getFile(), place.getLine(), place.getColumn()));
+            }
+            if (diagnostic.fix() != null) {
+                report.append("    fix: %s\n".formatted(diagnostic.fix().getTitle()));
+                diagnostic.fix().getEdits().forEach(edit -> report.append("        %s\n".formatted(text(edit))));
+            }
         }
+        run.notes().forEach(note -> report.append(note).append('\n'));
         return report.toString();
+    }
+
+    /** One line for a person. The exact edit is in the JSON. */
+    private static String text(NavigationEdit edit) {
+        String written = edit.getNewText().strip();
+        if (edit.getLine() != edit.getEndLine()) {
+            return "from line %d, column %d to line %d, column %d, write: %s".formatted(edit.getLine(), edit.getColumn(), edit.getEndLine(), edit.getEndColumn(), written);
+        }
+        if (edit.getColumn() != edit.getEndColumn()) {
+            return "line %d, columns %d to %d, write: %s".formatted(edit.getLine(), edit.getColumn(), edit.getEndColumn() - 1, written);
+        }
+        boolean isWholeLine = edit.getNewText().contains("\n");
+        return "line %d, column %d, insert%s: %s".formatted(edit.getLine(), edit.getColumn(), isWholeLine ? " a line" : "", written);
     }
 
     private Map<String, Object> json(LintRun run) {
@@ -131,6 +157,45 @@ public class LintReportWriter implements Processor {
         if (diagnostic.modelPath() != null) {
             value.put("modelPath", diagnostic.modelPath());
         }
+        if (diagnostic.format() != null) {
+            value.put("format", diagnostic.format());
+        }
+        if (!diagnostic.trace().isEmpty()) {
+            value.put("trace", diagnostic.trace());
+        }
+        if (diagnostic.mermaid() != null) {
+            value.put("mermaid", diagnostic.mermaid());
+        }
+        if (!diagnostic.eventModels().isEmpty()) {
+            value.put("eventModel", jsonPlace(diagnostic.eventModels().get(0)));
+            value.put("eventModels", diagnostic.eventModels().stream().map(LintReportWriter::jsonPlace).toList());
+        }
+        if (diagnostic.fix() != null) {
+            var fix = new LinkedHashMap<String, Object>();
+            fix.put("title", diagnostic.fix().getTitle());
+            fix.put("file", diagnostic.fix().getFile());
+            fix.put("edits", diagnostic.fix().getEdits().stream().map(LintReportWriter::jsonEdit).toList());
+            value.put("fix", fix);
+        }
+        return value;
+    }
+
+    private static Map<String, Object> jsonPlace(NavigationPlace place) {
+        var value = new LinkedHashMap<String, Object>();
+        value.put("file", place.getFile());
+        value.put("line", place.getLine());
+        value.put("column", place.getColumn());
+        value.put("endColumn", place.getEndColumn());
+        return value;
+    }
+
+    private static Map<String, Object> jsonEdit(NavigationEdit edit) {
+        var value = new LinkedHashMap<String, Object>();
+        value.put("line", edit.getLine());
+        value.put("column", edit.getColumn());
+        value.put("endLine", edit.getEndLine());
+        value.put("endColumn", edit.getEndColumn());
+        value.put("newText", edit.getNewText());
         return value;
     }
 
@@ -180,8 +245,18 @@ public class LintReportWriter implements Processor {
                                 "endLine", diagnostic.endLine(),
                                 "endColumn", diagnostic.endColumn())))));
         result.put("partialFingerprints", Map.of("zenwaveLint/v1", fingerprint(diagnostic)));
+        var properties = new LinkedHashMap<String, Object>();
         if (diagnostic.modelPath() != null) {
-            result.put("properties", Map.of("modelPath", diagnostic.modelPath()));
+            properties.put("modelPath", diagnostic.modelPath());
+        }
+        if (diagnostic.format() != null) {
+            properties.put("format", diagnostic.format());
+        }
+        if (!diagnostic.trace().isEmpty()) {
+            properties.put("trace", diagnostic.trace());
+        }
+        if (!properties.isEmpty()) {
+            result.put("properties", properties);
         }
         return result;
     }

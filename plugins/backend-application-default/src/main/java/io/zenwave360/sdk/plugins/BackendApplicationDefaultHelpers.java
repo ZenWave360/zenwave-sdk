@@ -9,6 +9,7 @@ import io.zenwave360.sdk.utils.NamingUtils;
 import io.zenwave360.sdk.plugins.support.CrudMethodSupport;
 import io.zenwave360.sdk.plugins.support.LifecycleSupport;
 import io.zenwave360.sdk.plugins.support.MapperSupport;
+import io.zenwave360.sdk.plugins.support.ModulithSupport;
 import io.zenwave360.sdk.plugins.support.RepositoryIdSupport;
 import io.zenwave360.sdk.plugins.support.ServiceEventPlanner;
 import io.zenwave360.sdk.zdl.utils.ZDLFindUtils;
@@ -63,6 +64,9 @@ public class BackendApplicationDefaultHelpers {
             if (aggregate != null && crudMethod != null) {
                 // TODO: return Map.of("templateFile", "aggregates-crud-methodBody", "aggregatesCommandsForMethod", aggregatesCommandsForMethod);
             }
+            if(entity != null && crudMethod != null && String.valueOf(crudMethod).startsWith("delete") && method.get("returnType") != null) {
+                return Map.of("templateFile", "entities-methodBody", "entity", entity, "crudDelete", true);
+            }
             if(entity != null && crudMethod != null) {
                 return Map.of("templateFile", "entities-crud-methodBody", "entity", entity, "crudMethod", crudMethod);
             }
@@ -83,6 +87,13 @@ public class BackendApplicationDefaultHelpers {
             method.put("isCrudMethod", isCrudMethod);
         }
         return isCrudMethod;
+    }
+
+    /** The {@code allowedDependencies} of the Spring Modulith module, quoted and comma separated. */
+    public String modulithAllowedDependencies(Map<String, Object> zdl, Options options) {
+        return ModulithSupport.allowedDependencies(zdl, generator.layout.asMap(), generator.referencedModuleOptions()).stream()
+                .map(dependency -> "\"" + dependency + "\"")
+                .collect(Collectors.joining(", "));
     }
 
     public List<Map> serviceAggregates(Map service, Options options) {

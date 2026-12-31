@@ -5,9 +5,14 @@
         {{~#each entity.fields as |field|}}
         // input.set{{capitalize field.name}}({{{populateField field}}});
         {{~/each}}
-        var {{entity.instanceName}} = {{serviceInstance}}.create{{entity.className}}(input);
+        {{~#if method.returnTypeIsArray}}
+        var {{entity.instanceNamePlural}} = {{serviceInstance}}.{{method.name}}(input);
+        assertFalse({{entity.instanceNamePlural}}.isEmpty());
+        {{~else}}
+        var {{entity.instanceName}} = {{serviceInstance}}.{{method.name}}(input);
         assertNotNull({{entity.instanceName}}.getId());
         assertTrue({{entity.instanceName}}Repository.containsEntity({{entity.instanceName}}));
+        {{~/if}}
     {{~else if (isCrudMethod 'update' method=method entity=entity )}}
         {{{idFieldInitialization method}}}
         {{{methodParameterType method}}} input = null; // TODO

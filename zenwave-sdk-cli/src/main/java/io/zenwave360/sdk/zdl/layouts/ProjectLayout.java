@@ -123,6 +123,7 @@ public class ProjectLayout {
         HandlebarsEngine engine = new HandlebarsEngine();
         try {
             var layoutAsMap = asMap();
+            layoutAsMap.putAll(plainPackageOptions(options, layoutAsMap));
             layoutAsMap.putAll(filterLayoutOptions(options));
             var model = new HashMap<String, Object>();
             model.putAll(layoutAsMap);
@@ -153,6 +154,21 @@ public class ProjectLayout {
             return packageName;
         }
         return packageName.replaceAll("\\.{2,}", ".").replaceAll("^\\.|\\.$", "");
+    }
+
+    /**
+     * Packages of this layout given as plain options ({@code moduleBasePackage "com.example.orders"} in the ZDL config).
+     * They already resolve the placeholders of the other packages; here they are also the value of the package itself.
+     * The {@code layout.*} options win over them.
+     */
+    private static Map<String, Object> plainPackageOptions(Map<String, Object> options, Map<String, Object> layoutAsMap) {
+        var packages = new HashMap<String, Object>();
+        options.forEach((name, value) -> {
+            if (name.endsWith("Package") && layoutAsMap.containsKey(name) && value instanceof String text && !text.isBlank()) {
+                packages.put(name, text);
+            }
+        });
+        return packages;
     }
 
     /**

@@ -13,11 +13,15 @@ import io.zenwave360.sdk.zdl.utils.ZDLCommandResultUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLFindUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLListenerUtils;
 import io.zenwave360.sdk.utils.Maps;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class ZDLProjectGenerator extends AbstractZDLGenerator {
+
+    private static final Logger log = LoggerFactory.getLogger(ZDLProjectGenerator.class);
 
     public String sourceProperty = "zdl";
 
@@ -105,7 +109,7 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
         }
 
         Map<String, Map<String, Object>> aggregates = (Map) apiModel.get("aggregates");
-        Set<Map<String, Object>> domainEvents = new HashSet<>();
+        Set<Map<String, Object>> domainEvents = new LinkedHashSet<>();
         for (Map<String, Object> aggregate : aggregates.values()) {
             for (TemplateInput template : templates.aggregateTemplates) {
                 generatedProjectFiles.aggregates.addAll((String) aggregate.get("name"), generateTemplateOutput(contextModel, template, Map.of("aggregate", aggregate)));
@@ -167,13 +171,13 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
             }
         }
 
-        List<Map<String, Object>> inputs = JSONPath.get(apiModel, "$.inputs[*]", Collections.emptyList());
+        List<Map<String, Object>> inputs = notSkipped(JSONPath.get(apiModel, "$.inputs[*]", Collections.emptyList()));
         for (Map<String, Object> input : inputs) {
             for (TemplateInput template : templates.inputTemplates) {
                 generatedProjectFiles.inputs.addAll((String) input.get("name"), generateTemplateOutput(contextModel, template, Map.of("entity", input)));
             }
         }
-        List<Map<String, Object>> outputs = JSONPath.get(apiModel, "$.outputs[*]", Collections.emptyList());
+        List<Map<String, Object>> outputs = notSkipped(JSONPath.get(apiModel, "$.outputs[*]", Collections.emptyList()));
         for (Map<String, Object> output : outputs) {
             for (TemplateInput template : templates.outputTemplates) {
                 generatedProjectFiles.outputs.addAll((String) output.get("name"), generateTemplateOutput(contextModel, template, Map.of("entity", output)));
@@ -261,16 +265,13 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
         // @listener groups: one per referenced zdl api, one per service for same-module bindings.
         // Resolved only when the plugin registered listener templates, so other generators never pay
         // the resolution/validation cost.
-        if (templates.shouldGenerateListeners() && (!templates.listenersByApiTemplates.isEmpty() || !templates.listenerTemplates.isEmpty())) {
-            Map<String, Object> listenerOptions = new LinkedHashMap<>(asConfigurationMap());
-            // A processed layout here belongs to the consuming module. Keep only the raw CLI layout
-            // overrides; the referenced ZDL selects and processes its own ProjectLayout.
-            listenerOptions.remove("layout");
-            if (configuration != null) {
-                Maps.deepMerge(listenerOptions, Maps.copy(configuration.getOptions()));
-            }
+        boolean hasListenerTemplates = !templates.listenersByApiTemplates.isEmpty() || !templates.listenerTemplates.isEmpty();
+        if (hasListenerTemplates && !templates.shouldGenerateListeners()) {
+            warnListenersNotGenerated(apiModel);
+        }
+        if (templates.shouldGenerateListeners() && hasListenerTemplates) {
             for (Map<String, Object> listenerGroup : ZDLListenerUtils.listenerGroups(
-                    apiModel, listenerOptions)) {
+                    apiModel, referencedModuleOptions())) {
                 Map<String, Object> listenerTemplateModel = new LinkedHashMap<>();
                 listenerTemplateModel.put("listenerGroup", listenerGroup);
                 String apiId = (String) listenerGroup.get("apiId");
@@ -304,6 +305,35 @@ public class ZDLProjectGenerator extends AbstractZDLGenerator {
         }
 
         return generatedProjectFiles;
+    }
+
+    /** Options to resolve the layout of a module referenced by this one, see {@link ZDLListenerUtils#referencedModuleLayout}. */
+    public Map<String, Object> referencedModuleOptions() {
+        Map<String, Object> options = new LinkedHashMap<>(asConfigurationMap());
+        // A processed layout here belongs to the consuming module. Keep only the raw CLI layout
+        // overrides; the referenced ZDL selects and processes its own ProjectLayout.
+        options.remove("layout");
+        if (configuration != null) {
+            Maps.deepMerge(options, Maps.copy(configuration.getOptions()));
+        }
+        return options;
+    }
+
+    /** Inputs and outputs with {@code @skip} stay in the ZDL model but no template is rendered for them. */
+    private static List<Map<String, Object>> notSkipped(List<Map<String, Object>> entities) {
+        return entities.stream().filter(entity -> !ZDLFindUtils.isSkipped(entity)).toList();
+    }
+
+    private void warnListenersNotGenerated(Map<String, Object> apiModel) {
+        List<Map<String, Object>> methods = JSONPath.get(apiModel, "$.services[*].methods[*]", List.of());
+        var listenerMethods = methods.stream()
+                .filter(method -> !ZDLListenerUtils.rawListenerOccurrences(method).isEmpty())
+                .map(method -> method.get("serviceName") + "." + method.get("name"))
+                .toList();
+        if (!listenerMethods.isEmpty()) {
+            log.warn("The ZDL has @listener methods but their listeners are not generated: {}. "
+                    + "Set 'implementEventListeners' to true to generate them.", String.join(", ", listenerMethods));
+        }
     }
 
     protected List<Map<String, Object>> getEntitiesByService(Map<String, Object> service, Map<String, Object> apiModel) {

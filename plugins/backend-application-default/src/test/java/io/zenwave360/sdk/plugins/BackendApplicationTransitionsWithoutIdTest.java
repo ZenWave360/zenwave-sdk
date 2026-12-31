@@ -163,9 +163,12 @@ public class BackendApplicationTransitionsWithoutIdTest {
                 MethodBodyCase.ENTITY_TRANSITION_LOOKUP_REQUIRED, "Optional.empty() ",
                 MethodBodyCase.ENTITY_TRANSITION_LOOKUP_OPTIONAL, "Optional.empty() ",
                 MethodBodyCase.ENTITY_LIFECYCLE_UPDATE_REQUIRED, "stockReservationRepository.findById(id)",
-                MethodBodyCase.ENTITY_TRANSITION_REQUIRED, "stockReservationRepository.findById(id)");
+                MethodBodyCase.ENTITY_TRANSITION_REQUIRED, "stockReservationRepository.findById(id)",
+                MethodBodyCase.ENTITY_TRANSITION_CREATE, "stockReservation = stockReservationRepository.save(stockReservation);",
+                MethodBodyCase.ENTITY_QUERY_BY_INPUT_OPTIONAL, "return Optional.ofNullable(");
         int lookups = 0;
-        for (String methodName : new String[] { "releaseStock", "confirmOne", "confirmMaybe", "releaseReservation", "confirmReservation" }) {
+        for (String methodName : new String[] { "releaseStock", "confirmOne", "confirmMaybe", "releaseReservation", "confirmReservation",
+                "reserveStock", "reserveOrConfirm", "reserveMaybe" }) {
             Map<String, Object> method = JSONPath.get(zdl, "$.services.InventoryService.methods." + methodName);
             Map<String, Object> entity = JSONPath.get(zdl, "$.entities." + method.get("entity"));
             Map<String, Object> returnEntity = JSONPath.get(zdl, "$.allEntitiesAndEnums." + method.get("returnType"));
@@ -182,5 +185,28 @@ public class BackendApplicationTransitionsWithoutIdTest {
             }
         }
         Assertions.assertEquals(3, lookups);
+    }
+
+    @Test
+    public void toTransitionWithoutFromAndIdCreatesAndSavesInTargetState() throws Exception {
+        String impl = source(generate(ENTITY_ZDL, "io.zenwave360.example.inventory", "entity-create"), INVENTORY_IMPL);
+
+        String body = method(impl, "reserveStock");
+        Assertions.assertTrue(body.contains("var stockReservation = inventoryServiceMapper.update(new StockReservation(), input);"), body);
+        Assertions.assertTrue(body.contains("stockReservation.setStatus(ReservationStatus.RESERVED);"), body);
+        Assertions.assertTrue(body.contains("stockReservation = stockReservationRepository.save(stockReservation);"), body);
+        Assertions.assertTrue(body.contains("eventPublisher.onStockReserved("), body);
+        Assertions.assertFalse(body.contains("TODO"), body);
+        Assertions.assertTrue(body.indexOf("setStatus") < body.indexOf("save("), body);
+        Assertions.assertTrue(body.indexOf("save(") < body.indexOf("onStockReserved"), body);
+
+        // several to-states: the developer picks one, still saved
+        String several = method(impl, "reserveOrConfirm");
+        Assertions.assertTrue(several.contains("TODO CUSTOM_REQUIRED: call stockReservation.setStatus(...)"), several);
+        Assertions.assertTrue(several.contains("stockReservationRepository.save(stockReservation)"), several);
+
+        // Optional return is not a creation: no save
+        String optional = method(impl, "reserveMaybe");
+        Assertions.assertFalse(optional.contains("save("), optional);
     }
 }
