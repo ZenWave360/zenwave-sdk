@@ -8,11 +8,11 @@ io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JDLToAsyncAPI
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,AssociationCollector,16,508,26,70,10,109,26,31,0,9
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JavaToAsyncAPIGenerator.SchemaFormat,0,15,0,0,0,2,0,1,0,1
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,ServiceHelperFormatter,7,430,5,45,2,77,5,37,0,17
-io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,ZdlToMarkdownPlugin,36,102,2,0,6,22,3,3,2,3
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JDLToAsyncAPIGenerator.SchemaFormat,0,15,0,0,0,2,0,1,0,1
+io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,ZdlToMarkdownPlugin,36,102,2,0,6,22,3,3,2,3
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JDLToAsyncAPIGenerator.PayloadStyle,0,15,0,0,0,2,0,1,0,1
-io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JavaToJDLGenerator,192,603,52,78,54,141,40,37,2,10
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JavaToAsyncAPIGenerator,92,468,24,42,31,101,27,22,7,9
+io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JavaToJDLGenerator,192,603,52,78,54,141,40,37,2,10
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,ZdlToMarkdownGenerator,9,492,3,16,2,100,4,39,1,32
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,DiagramModelResolver,7,126,7,27,2,29,7,14,0,4
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,LifecycleDiagramBuilder,46,1002,31,97,21,192,30,52,0,18

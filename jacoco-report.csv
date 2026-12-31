@@ -234,11 +234,11 @@ io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JDLToAsyncAPI
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,AssociationCollector,16,508,26,70,10,109,26,31,0,9
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JavaToAsyncAPIGenerator.SchemaFormat,0,15,0,0,0,2,0,1,0,1
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,ServiceHelperFormatter,7,430,5,45,2,77,5,37,0,17
-io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,ZdlToMarkdownPlugin,36,102,2,0,6,22,3,3,2,3
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JDLToAsyncAPIGenerator.SchemaFormat,0,15,0,0,0,2,0,1,0,1
+io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,ZdlToMarkdownPlugin,36,102,2,0,6,22,3,3,2,3
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JDLToAsyncAPIGenerator.PayloadStyle,0,15,0,0,0,2,0,1,0,1
-io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JavaToJDLGenerator,192,603,52,78,54,141,40,37,2,10
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JavaToAsyncAPIGenerator,92,468,24,42,31,101,27,22,7,9
+io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,JavaToJDLGenerator,192,603,52,78,54,141,40,37,2,10
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,ZdlToMarkdownGenerator,9,492,3,16,2,100,4,39,1,32
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,DiagramModelResolver,7,126,7,27,2,29,7,14,0,4
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,LifecycleDiagramBuilder,46,1002,31,97,21,192,30,52,0,18
@@ -246,11 +246,11 @@ io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,LifecycleDiag
 io.zenwave360.sdk.plugins:legacy-plugins,io.zenwave360.sdk.plugins,LifecycleDiagramBuilder.new Record() {...},0,12,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:zdl-to-asyncapi,io.zenwave360.sdk.plugins,ZDLToAsyncAPIGenerator.MessageKind,0,32,0,0,0,7,0,2,0,2
 io.zenwave360.sdk.plugins:zdl-to-asyncapi,io.zenwave360.sdk.plugins,ZDLToAsyncAPIGenerator.AsyncApiBinding,0,39,0,0,0,3,0,3,0,3
-io.zenwave360.sdk.plugins:zdl-to-asyncapi,io.zenwave360.sdk.plugins,ZDLToAsyncAPIClientGenerator.AsyncApiOccurrence,0,31,0,0,0,4,0,4,0,4
 io.zenwave360.sdk.plugins:zdl-to-asyncapi,io.zenwave360.sdk.plugins,ZDLToAsyncAPIClientPlugin,28,0,0,0,3,0,1,0,1,0
+io.zenwave360.sdk.plugins:zdl-to-asyncapi,io.zenwave360.sdk.plugins,ZDLToAsyncAPIClientGenerator.AsyncApiOccurrence,0,31,0,0,0,4,0,4,0,4
 io.zenwave360.sdk.plugins:zdl-to-asyncapi,io.zenwave360.sdk.plugins,ZDLToAsyncAPIClientGenerator.ConsumedChannel,0,27,0,0,0,3,0,3,0,3
-io.zenwave360.sdk.plugins:zdl-to-asyncapi,io.zenwave360.sdk.plugins,ZDLToAsyncAPIPlugin,12,28,2,0,3,3,2,1,1,1
 io.zenwave360.sdk.plugins:zdl-to-asyncapi,io.zenwave360.sdk.plugins,ZDLToAsyncAPIClientGenerator,40,572,8,32,6,86,8,32,0,20
+io.zenwave360.sdk.plugins:zdl-to-asyncapi,io.zenwave360.sdk.plugins,ZDLToAsyncAPIPlugin,12,28,2,0,3,3,2,1,1,1
 io.zenwave360.sdk.plugins:zdl-to-asyncapi,io.zenwave360.sdk.plugins,ZDLToAsyncAPIGenerator,63,1975,32,112,11,294,32,75,0,35
 io.zenwave360.sdk.plugins:zdl-to-asyncapi,io.zenwave360.sdk.plugins,ZDLToAsyncAPIGenerator.SchemaFormat,0,15,0,0,0,2,0,1,0,1
 io.zenwave360.sdk.plugins:zdl-to-asyncapi,io.zenwave360.sdk.plugins,AsyncAPIOverlayProcessor,7,65,1,9,1,16,1,9,0,5
@@ -263,14 +263,14 @@ io.zenwave360.sdk.plugins.customizations:kotlin-backend-application,io.zenwave36
 io.zenwave360.sdk.plugins:openapi-spring-webtestclient,io.zenwave360.sdk.plugins,SpringWebTestClientGenerator.GroupByType,0,27,0,0,0,2,0,1,0,1
 io.zenwave360.sdk.plugins:openapi-spring-webtestclient,io.zenwave360.sdk.plugins,SpringWebTestClientGenerator,42,363,2,24,8,62,3,19,1,8
 io.zenwave360.sdk.plugins:openapi-spring-webtestclient,io.zenwave360.sdk.plugins,SpringWebTestClientTemplates,0,186,0,0,0,29,0,7,0,7
+io.zenwave360.sdk.plugins:openapi-spring-webtestclient,io.zenwave360.sdk.plugins,SpringWebTestClientGenerator.RequestPayloadType,0,15,0,0,0,2,0,1,0,1
 io.zenwave360.sdk.plugins:openapi-spring-webtestclient,io.zenwave360.sdk.plugins,SpringWebTestClientHelpers,0,113,0,6,0,22,0,12,0,9
 io.zenwave360.sdk.plugins:openapi-spring-webtestclient,io.zenwave360.sdk.plugins,SpringWebTestClientPlugin,14,74,1,5,3,9,1,4,0,2
-io.zenwave360.sdk.plugins:openapi-spring-webtestclient,io.zenwave360.sdk.plugins,SpringWebTestClientGenerator.RequestPayloadType,0,15,0,0,0,2,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,DomainFrontmatter,0,33,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,Frontmatter,0,3,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ResourceGroupFrontmatter,18,0,0,0,1,0,1,0,1,0
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.FlowActorFrontmatter,0,9,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FlowFrontmatter,0,12,0,0,0,1,0,1,0,1
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.FlowActorFrontmatter,0,9,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.AgentToolFrontmatter,18,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.MessageDetailsPanelFrontmatter,27,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.DomainDetailsPanelFrontmatter,36,0,0,0,1,0,1,0,1,0
@@ -284,8 +284,8 @@ io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.fron
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,DiagramFrontmatter,9,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,QueryFrontmatter,0,24,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ResourcePointerFrontmatter,0,12,0,0,0,1,0,1,0,1
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ChannelDetailsPanelFrontmatter,33,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ContainerDetailsPanelFrontmatter,15,0,0,0,1,0,1,0,1,0
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ChannelDetailsPanelFrontmatter,33,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.OperationFrontmatter,0,12,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,ChannelFrontmatter,0,30,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.EntityPropertyItemsFrontmatter,0,6,0,0,0,1,0,1,0,1
@@ -316,13 +316,13 @@ io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.fron
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.OwnerFrontmatter,0,6,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.ChannelMessageFrontmatter,0,15,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.DetailPanelPropertyFrontmatter,6,0,0,0,1,0,1,0,1,0
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.StylesFrontmatter,9,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.FlowNextStepFrontmatter,0,9,0,0,0,1,0,1,0,1
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.StylesFrontmatter,9,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.EntityDetailsPanelFrontmatter,24,0,0,0,1,0,1,0,1,0
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterMapper.new TypeReference() {...},0,3,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.AgentModelFrontmatter,12,0,0,0,1,0,1,0,1,0
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.SpecificationFrontmatter,0,15,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterMapper,0,17,0,0,0,4,0,2,0,2
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins.frontmatter,FrontmatterTypes.SpecificationFrontmatter,0,15,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterPlugin,0,42,3,3,0,8,3,2,0,2
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogArchitectureLoader,18,188,3,5,3,37,3,6,0,5
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterGenerator.Page,1,23,1,1,0,3,1,2,0,2
@@ -334,18 +334,18 @@ io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,Even
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterGenerator.Report,0,25,0,0,0,7,0,3,0,3
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogModel,32,247,10,18,3,44,12,19,4,13
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterGenerator.ImportModel,31,353,11,31,2,53,14,22,3,9
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterGenerator,44,1143,15,95,9,200,15,78,0,38
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogZdlProcessor,213,888,55,90,34,172,50,49,2,23
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterGenerator,44,1143,15,95,9,200,15,78,0,38
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogZflProcessor.CatalogResource,0,28,0,0,0,2,0,2,0,2
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogOpenApiProcessor,47,770,27,75,8,141,28,45,2,20
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterGenerator.ServiceRef,2,88,2,4,0,17,2,4,0,3
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogZflProcessor.FlowProjection,0,9,0,0,0,1,0,1,0,1
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterGenerator.ServiceRef,2,88,2,4,0,17,2,4,0,3
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogFileWriter.new SimpleFileVisitor() {...},2,16,1,1,0,6,1,3,0,3
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogFileWriter.new SimpleFileVisitor() {...},0,44,0,6,0,12,0,7,0,4
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterGenerator.FrontmatterBlock,0,9,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogFileWriter.new SimpleFileVisitor() {...},11,49,2,6,1,8,2,6,1,3
-io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogZflProcessor.ProjectedStep,0,149,0,4,0,14,0,9,0,7
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogImporterGenerator.FrontmatterBlock,0,9,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogFileWriter.new SimpleFileVisitor() {...},0,55,0,0,0,7,0,3,0,3
+io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogZflProcessor.ProjectedStep,0,149,0,4,0,14,0,9,0,7
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogAsyncApiProcessor,144,817,39,83,23,141,36,47,3,19
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogGenerator,181,3467,82,272,34,579,72,184,1,78
 io.zenwave360.sdk.plugins:event-catalog-generator,io.zenwave360.sdk.plugins,EventCatalogOperationProcessor,161,870,36,68,21,157,38,45,2,29
@@ -368,8 +368,8 @@ io.zenwave360.sdk.plugins:asyncapi-generator,io.zenwave360.sdk.plugins,AsyncApiA
 io.zenwave360.sdk.plugins:asyncapi-generator,io.zenwave360.sdk.plugins,AsyncAPIGenerator.TransactionalOutboxType,0,15,0,0,0,2,0,1,0,1
 io.zenwave360.sdk.plugins:asyncapi-spring-cloud-streams3,io.zenwave360.sdk.plugins,SpringCloudStreams3AdaptersGenerator,33,290,2,6,3,54,3,9,2,6
 io.zenwave360.sdk.plugins:asyncapi-spring-cloud-streams3,io.zenwave360.sdk.plugins,SpringCloudStreams3Generator.TransactionalOutboxType,0,27,0,0,0,2,0,1,0,1
-io.zenwave360.sdk.plugins:asyncapi-spring-cloud-streams3,io.zenwave360.sdk.plugins,SpringCloudStreams3AdaptersPlugin,0,89,1,1,0,9,1,2,0,2
 io.zenwave360.sdk.plugins:asyncapi-spring-cloud-streams3,io.zenwave360.sdk.plugins,SpringCloudStreams3Plugin,0,41,1,1,0,6,1,2,0,2
+io.zenwave360.sdk.plugins:asyncapi-spring-cloud-streams3,io.zenwave360.sdk.plugins,SpringCloudStreams3AdaptersPlugin,0,89,1,1,0,9,1,2,0,2
 io.zenwave360.sdk.plugins:asyncapi-spring-cloud-streams3,io.zenwave360.sdk.plugins,SpringCloudStreams3Generator,41,666,13,55,5,117,12,41,1,18
 io.zenwave360.sdk.plugins:openapi-karate,io.zenwave360.sdk.plugins,OpenAPIKarateGenerator,0,429,2,18,0,66,2,23,0,15
 io.zenwave360.sdk.plugins:openapi-karate,io.zenwave360.sdk.plugins,OpenAPIKarateGenerator.GroupByType,0,21,0,0,0,2,0,1,0,1
@@ -378,10 +378,10 @@ io.zenwave360.sdk.plugins:zdl-to-openapi,io.zenwave360.sdk.plugins,OpenAPIToJDLP
 io.zenwave360.sdk.plugins:zdl-to-openapi,io.zenwave360.sdk.plugins,ZDLToOpenAPIGenerator,63,1315,16,92,12,224,17,67,2,28
 io.zenwave360.sdk.plugins:zdl-to-openapi,io.zenwave360.sdk.plugins,ZDLToOpenAPIPlugin,10,39,3,1,1,5,2,2,0,2
 io.zenwave360.sdk.plugins:zdl-to-openapi,io.zenwave360.sdk.plugins,OpenAPIOverlayProcessor,0,9,0,0,0,3,0,3,0,3
-io.zenwave360.sdk.plugins:zdl-to-openapi,io.zenwave360.sdk.plugins,OpenAPIToJDLGenerator,10,497,4,42,5,92,5,24,1,5
 io.zenwave360.sdk.plugins:zdl-to-openapi,io.zenwave360.sdk.plugins,PathsProcessor,15,271,6,24,2,58,6,16,0,7
-io.zenwave360.sdk.plugins:asyncapi-jsonschema2pojo,io.zenwave360.sdk.plugins,AsyncApiJsonSchema2PojoGenerator.StagingDirectory,0,11,0,0,0,3,0,2,0,2
+io.zenwave360.sdk.plugins:zdl-to-openapi,io.zenwave360.sdk.plugins,OpenAPIToJDLGenerator,10,497,4,42,5,92,5,24,1,5
 io.zenwave360.sdk.plugins:asyncapi-jsonschema2pojo,io.zenwave360.sdk.plugins,AsyncApiJsonSchema2PojoGenerator.new AbstractRuleLogger() {...},46,8,2,0,15,2,10,2,9,2
+io.zenwave360.sdk.plugins:asyncapi-jsonschema2pojo,io.zenwave360.sdk.plugins,AsyncApiJsonSchema2PojoGenerator.StagingDirectory,0,11,0,0,0,3,0,2,0,2
 io.zenwave360.sdk.plugins:asyncapi-jsonschema2pojo,io.zenwave360.sdk.plugins,AsyncApiJsonSchema2PojoPlugin,4,20,0,0,1,3,1,1,1,1
 io.zenwave360.sdk.plugins:asyncapi-jsonschema2pojo,io.zenwave360.sdk.plugins,CustomAnnotator,14,31,1,1,2,8,1,2,0,2
 io.zenwave360.sdk.plugins:asyncapi-jsonschema2pojo,io.zenwave360.sdk.plugins,JsonSchema2PojoConfiguration,377,632,11,49,146,171,86,86,76,66
@@ -397,8 +397,8 @@ io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins.
 io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins.support,ServiceMethodBodyPlanner,45,354,53,167,9,52,45,67,0,2
 io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins.support,ModulithSupport,3,175,6,18,1,31,6,11,0,5
 io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,BackendApplicationDefaultJpaHelpers,87,88,15,7,9,17,9,9,0,7
-io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,BackendApplicationDefaultHelpers,229,1469,36,130,42,254,47,130,16,78
 io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,BackendApplicationMultiModuleProjectTemplates,0,491,0,0,0,39,0,1,0,1
+io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,BackendApplicationDefaultHelpers,229,1469,36,130,42,254,47,130,16,78
 io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,BackendApplicationDefaultGenerator,0,82,0,2,0,19,0,5,0,4
 io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,BackendApplicationDefaultPlugin,0,42,0,0,0,4,0,2,0,2
 io.zenwave360.sdk.plugins:backend-application-default,io.zenwave360.sdk.plugins,BackendApplicationAsyncApiAdaptersGenerator,21,255,16,22,3,48,16,15,0,12
@@ -408,11 +408,11 @@ io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins.templates,Terra
 io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins.templates,TerraformKafkaTemplates,0,40,0,0,0,6,0,1,0,1
 io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins,AsyncAPIOpsIntent.SchemaIntent,0,6,0,0,0,2,0,1,0,1
 io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins,AsyncAPIOpsIntent.TopicIntent,0,8,0,0,0,2,0,1,0,1
-io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins,AsyncAPIOpsIntentProcessor.StreamsApplication,0,26,0,2,0,8,0,4,0,3
 io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins,AsyncAPIOpsAvroBundler,31,161,6,12,5,30,6,8,0,5
 io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins,AsyncAPIOpsIntent.PrincipalIntent,0,3,0,0,0,1,0,1,0,1
-io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins,AsyncAPIOpsChannelAddressResolver,28,572,11,55,3,88,11,41,1,18
+io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins,AsyncAPIOpsIntentProcessor.StreamsApplication,0,26,0,2,0,8,0,4,0,3
 io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins,AsyncAPIOpsIntent,8,223,5,19,1,48,5,14,0,7
+io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins,AsyncAPIOpsChannelAddressResolver,28,572,11,55,3,88,11,41,1,18
 io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins,AsyncAPIOpsChannelAddressResolver.Resolution,0,16,0,2,0,2,0,3,0,2
 io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins,AsyncAPIOpsIntent.RoleBindingIntent,0,3,0,0,0,1,0,1,0,1
 io.zenwave360.sdk.plugins:asyncapi-ops,io.zenwave360.sdk.plugins,AsyncAPIOpsGeneratorPlugin,0,35,0,0,0,7,0,1,0,1
