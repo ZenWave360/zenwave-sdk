@@ -8,35 +8,39 @@ import io.zenwave360.language.zfl.semantic.ZflSemanticDiagnostic;
 import io.zenwave360.sdk.lint.LintDiagnostic.Severity;
 import io.zenwave360.sdk.utils.JSONPath;
 
-/** What a {@link Linter} sees: the parsed ZDL or ZFL model, or the event model, of one file, and where to report findings. */
+/** What a {@link Linter} sees: the parsed ZDL or ZFL model, the event model, or the spec block of a project, of one file, and where to report findings. */
 public final class LintContext {
 
     private final String file;
     private final Map<String, Object> zdlModel;
     private final ZflSource zfl;
     private final EventModelSource eventModel;
+    private final ProjectSource project;
     private final List<String> notes = new ArrayList<>();
     private final List<LintDiagnostic> diagnostics = new ArrayList<>();
 
     public LintContext(String file, Map<String, Object> zdlModel) {
-        this.file = file;
-        this.zdlModel = zdlModel;
-        this.zfl = null;
-        this.eventModel = null;
+        this(file, zdlModel, null, null, null);
     }
 
     public LintContext(String file, ZflSource zfl) {
-        this.file = file;
-        this.zdlModel = null;
-        this.zfl = zfl;
-        this.eventModel = null;
+        this(file, null, zfl, null, null);
     }
 
     public LintContext(String file, EventModelSource eventModel) {
+        this(file, null, null, eventModel, null);
+    }
+
+    public LintContext(String file, ProjectSource project) {
+        this(file, null, null, null, project);
+    }
+
+    private LintContext(String file, Map<String, Object> zdlModel, ZflSource zfl, EventModelSource eventModel, ProjectSource project) {
         this.file = file;
-        this.zdlModel = null;
-        this.zfl = null;
+        this.zdlModel = zdlModel;
+        this.zfl = zfl;
         this.eventModel = eventModel;
+        this.project = project;
     }
 
     /** Linted file, relative to the lint root, with forward slashes. */
@@ -59,8 +63,13 @@ public final class LintContext {
         return eventModel;
     }
 
+    /** The linted {@code project.md}, with the files it names, or null when another kind of file is linted. */
+    public ProjectSource project() {
+        return project;
+    }
+
     public boolean hasSyntaxErrors() {
-        return eventModel == null && hasSyntaxErrors(zfl != null ? zfl.model() : zdlModel);
+        return eventModel == null && project == null && hasSyntaxErrors(zfl != null ? zfl.model() : zdlModel);
     }
 
     static boolean hasSyntaxErrors(Map<String, Object> model) {
@@ -140,7 +149,7 @@ public final class LintContext {
     }
 
     private int[] findLocation(String path) {
-        if (path == null || eventModel != null) return null;
+        if (path == null || eventModel != null || project != null) return null;
         Map<String, Object> locations = JSONPath.get(zfl != null ? zfl.model() : zdlModel, "$.locations", Map.of());
         if (locations.get(path) instanceof int[] exact) return exact;
         String candidate = path;

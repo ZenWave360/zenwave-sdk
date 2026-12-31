@@ -222,12 +222,13 @@ mvn clean install
 
 ### Lint ZDL, ZFL and event models
 
-Lint is a regular plugin, with deterministic output for terminals, agents, and CI. One file per run:
+Lint is a regular plugin, with deterministic output for terminals, agents, and CI. One file per run, or all those of a project:
 
 ```shell
 jbang zw -p Lint zdlFile=<file.zdl> [format=text|json|sarif] [output=<file>] [strict=true]                  [root=<dir>] [linters=<Linter,...>]
 jbang zw -p Lint zflFile=<file.zfl> [same options]
 jbang zw -p Lint eventModelFile=<file> [zdlFiles=<file|folder,...>] [zflFiles=<file|folder,...>] [same options]
+jbang zw -p Lint projectFile=docs/project.md [same options]
 ```
 
 For a ZFL file, the ZDL of each system is read from its `@zdl("...")`, relative to the ZFL file. The lint checks the
@@ -253,6 +254,29 @@ the event models say otherwise, the file you ask for first, and the edit that co
 `file` and `edits`, each with `line`, `column`, `endLine`, `endColumn` and `newText`). End columns are the one after the last, and columns count characters, an emoji being one. Without `fix`,
 the message says why. Lint never writes the ZDL.
 
+A project says which files are its spec in the `spec` block at the top of its `docs/project.md`:
+
+```yaml
+---
+spec:
+  - from: ["../shop-api", "https://raw.githubusercontent.com/acme/shop-api/main"]
+    zfl: business-flows/place-order.zfl
+    eventModels: [eventmodeling/customer.md, eventmodeling/warehouse.md]
+    zdl: [orders.zdl, payments.zdl]
+    openapi: orders-openapi.yml
+  - useCases: docs/use-cases/*.md
+---
+```
+
+`projectFile` checks every ZDL, ZFL and event model of the block in one run and one report. The places of `from` are folders,
+from the root of the repository, or addresses, and each file is taken from the first one that has it. Without `from`, it is in
+the repository itself. The use cases and the APIs only have to exist. A mistake in the block is `spec.invalid`, a file
+that no place has `spec.file-missing`, and an event model of no known format `spec.format-unknown`. The event models are checked against
+the ZDLs and ZFLs of the block, and the ZDLs that its flows name, or those of `zdlFiles` and `zflFiles` when they are given.
+When a flow names another copy of a ZDL of the block, with the same `id`, the one of the block is used. The text report ends
+with the files that were used and where each one is; JSON has them in `project` and SARIF in `artifacts`. A `project.md` without
+a block is a tool failure.
+
 Run `jbang zw -p Lint -h` for all options; like any plugin they can also be set in a zenwave-scripts `.zw` plugin block.
 
 Text output uses `file:line:column: severity ruleId message`. JSON uses a versioned envelope
@@ -274,7 +298,7 @@ added with `--deps`. The default set is: `ZdlProblemsLinter` (syntax and semanti
 lifecycle/transition states), `ZdlReferencesLinter` (unresolvable `zdl`/`asyncapi` clients), `ZdlCallsLinter`
 (`@calls` targets) and `ZdlListenerLinter` (`@listener` events, mixed `@asyncapi`/`@listener` bindings and
 required-input data-lineage warnings); for ZFL files, `ZflProblemsLinter`, `ZflSystemsLinter` and
-`ZflModelCheckerLinter`; for event models, `EventModelLinter`. Each linter runs only on its kind of file. Syntax errors are reported as a single problem and semantic linters are
+`ZflModelCheckerLinter`; for event models, `EventModelLinter`; for a `project.md`, `ProjectSpecLinter`. Each linter runs only on its kind of file. Syntax errors are reported as a single problem and semantic linters are
 skipped after them. Presets are plugin subclasses of `LintPlugin` with a different default `linters` list.
 
 ### Generate documentation

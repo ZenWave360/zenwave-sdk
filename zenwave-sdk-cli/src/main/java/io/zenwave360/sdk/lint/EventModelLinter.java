@@ -17,7 +17,7 @@ public class EventModelLinter implements Linter {
     @Override
     public void lint(LintContext context) {
         var reading = context.eventModel().check();
-        for (var finding : reading.getFindings()) {
+        for (var finding : context.eventModel().findings()) {
             var place = finding.getSourceRef();
             context.report(LintDiagnostic.ofFormat(finding.getFormat(), context.file(), place.getLine(), place.getColumn(), finding.getEndColumn(),
                     LintContext.severity(finding.getSeverity()), finding.getRuleId(), finding.getMessage()));
