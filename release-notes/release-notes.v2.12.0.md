@@ -1,5 +1,7 @@
 ## What's Changed in 2.12.0
 
+Uses `dsl-kotlin` 1.14.0, `json-schema-ref-parser-kmp` 0.9.26, `asyncapi-parser-kmp` 0.6.0, `js-interpreter-kmp` 0.2.0 and `architecture-manifest` 0.9.6.
+
 ### AsyncAPI JSON Schema: incremental builds
 
 - Set `minimalUpdate=true` to preserve unchanged generated files and avoid unnecessary recompilation. Changed and new files are updated; obsolete files are left untouched.
