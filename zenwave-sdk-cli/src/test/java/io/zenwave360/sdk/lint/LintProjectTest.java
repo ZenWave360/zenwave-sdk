@@ -234,6 +234,18 @@ class LintProjectTest {
     }
 
     @Test
+    void aPlaceholderIsAMissingFileAlsoOnWindows() throws Exception {
+        writeProject("../<models>", "  - zdl: docs/<context>.zdl");
+
+        Execution execution = lint("format=json");
+
+        assertEquals(1, execution.exitCode(), execution.stderr() + execution.stdout());
+        var messages = json.readTree(execution.stdout()).path("diagnostics").findValuesAsText("message");
+        assertTrue(messages.contains("There is no docs/<context>.zdl"), messages.toString());
+        assertTrue(messages.contains("There is no openapi.yml in ../<models>"), messages.toString());
+    }
+
+    @Test
     void aMissingZdlIsTheOnlyErrorAndNotItsModuleToo() throws Exception {
         writeApi("api");
         Files.move(tempDir.resolve("api/orders.zdl"), tempDir.resolve("api/other.zdl"));

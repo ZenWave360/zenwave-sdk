@@ -5,6 +5,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -162,6 +163,9 @@ public final class ProjectSource {
                 reasons.add("there is no " + file.getPath() + (from != null ? " in " + from : ""));
             }
             return files;
+        } catch (InvalidPathException e) { // Windows has no such names, as <context>.zdl in a template that is not filled in
+            reasons.add("there is no " + file.getPath() + (from != null ? " in " + from : ""));
+            return List.of();
         } catch (IOException e) {
             reasons.add(file.getPath() + (from != null ? " of " + from : "") + " cannot be read: " + e);
             return List.of();
