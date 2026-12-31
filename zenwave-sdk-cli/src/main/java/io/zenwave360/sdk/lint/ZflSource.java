@@ -33,6 +33,7 @@ public final class ZflSource {
     private final ZflLintResult lint;
     private final Map<String, ZdlModel> zdls = new LinkedHashMap<>();
     private final Map<String, String> zdlFiles = new LinkedHashMap<>();
+    private final List<String> zdlPaths = new ArrayList<>();
     private final List<UnusableZdl> unusableZdls = new ArrayList<>();
     private ZflZdlLintResult crossCheck;
 
@@ -42,10 +43,15 @@ public final class ZflSource {
     }
 
     static ZflSource load(String zflFile, SpecResourceLoader loader, Function<String, String> displayPath) throws IOException {
+        return load(zflFile, loader, displayPath, null);
+    }
+
+    /** With a {@code project}, its ZDLs go instead of other copies of the same module (spec:flows/project-spec#ps-r5). */
+    static ZflSource load(String zflFile, SpecResourceLoader loader, Function<String, String> displayPath, ProjectSource project) throws IOException {
         URI uri = loader.toUri(zflFile);
         String text = loader.load(uri);
         var source = new ZflSource(new ZflParser().parseModel(text, zflFile), new ZflLinter().lint(text, zflFile));
-        source.loadZdls(uri, loader, displayPath);
+        source.loadZdls(uri, loader, displayPath, project);
         return source;
     }
 
@@ -69,6 +75,11 @@ public final class ZflSource {
         return zdlFiles;
     }
 
+    /** The ZDLs that the {@code @zdl} of its systems lead to, as absolute paths or addresses. */
+    List<String> zdlPaths() {
+        return zdlPaths;
+    }
+
     List<UnusableZdl> unusableZdls() {
         return unusableZdls;
     }
@@ -90,7 +101,7 @@ public final class ZflSource {
         return JSONPath.get(model, "$.locations", Map.of()).get("systems." + system + ".name") instanceof int[] location ? location : null;
     }
 
-    private void loadZdls(URI zfl, SpecResourceLoader loader, Function<String, String> displayPath) {
+    private void loadZdls(URI zfl, SpecResourceLoader loader, Function<String, String> displayPath, ProjectSource project) {
         var parsed = new LinkedHashMap<URI, ZdlModel>();
         for (var entry : model.getSystems().entrySet()) {
             Object declared = JSONPath.get(entry.getValue(), "$.options.zdl");
@@ -107,6 +118,14 @@ public final class ZflSource {
                         parsed.put(uri, new ZdlParser().parseModel(loader.load(uri)));
                     }
                     winner = uri;
+                    zdlPaths.add(display(uri, Function.identity()));
+                    if (project != null) {
+                        var own = project.zdlInsteadOf(display(uri, Function.identity()), loader.load(uri));
+                        if (own != null) {
+                            winner = loader.toUri(own.path());
+                            parsed.computeIfAbsent(winner, it -> new ZdlParser().parseModel(own.text()));
+                        }
+                    }
                     break;
                 } catch (IOException | IllegalArgumentException e) {
                     // try the next location

@@ -48,7 +48,6 @@
         <maven.compiler.target>17</maven.compiler.target>
         <maven-compiler-plugin.version>3.8.1</maven-compiler-plugin.version>
         <maven-jar-plugin.version>3.2.0</maven-jar-plugin.version>
-        <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
         <maven-project-info-reports-plugin.version>3.0.0</maven-project-info-reports-plugin.version>
         <maven-release-plugin.version>2.5.3</maven-release-plugin.version>
 
@@ -214,45 +213,21 @@
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-javadoc-plugin</artifactId>
-                <version>${maven-javadoc-plugin.version}</version>
+                <artifactId>maven-jar-plugin</artifactId>
                 <executions>
+                    <!-- Maven Central asks for a javadoc jar. It is empty: the HTML was over half of each release, and the sources jar has the comments. -->
                     <execution>
-                        <id>attach-javadocs</id>
+                        <id>empty-javadoc-jar</id>
+                        <phase>package</phase>
                         <goals>
                             <goal>jar</goal>
                         </goals>
+                        <configuration>
+                            <classifier>javadoc</classifier>
+                            <classesDirectory>${project.build.directory}/empty-javadoc</classesDirectory>
+                        </configuration>
                     </execution>
                 </executions>
-                <configuration>
-                    <tags>
-                        <tag>
-                            <name>goal</name>
-                            <placement>a</placement>
-                            <head>Goal:</head>
-                        </tag>
-                        <tag>
-                            <name>phase</name>
-                            <placement>a</placement>
-                            <head>Phase:</head>
-                        </tag>
-                        <tag>
-                            <name>threadSafe</name>
-                            <placement>a</placement>
-                            <head>Thread Safe:</head>
-                        </tag>
-                        <tag>
-                            <name>requiresDependencyResolution</name>
-                            <placement>a</placement>
-                            <head>Requires Dependency Resolution:</head>
-                        </tag>
-                        <tag>
-                            <name>requiresProject</name>
-                            <placement>a</placement>
-                            <head>Requires Project:</head>
-                        </tag>
-                    </tags>
-                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.jacoco</groupId>
@@ -335,10 +310,6 @@
                 <plugin>
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>3.14.0</version>
-                </plugin>
-                <plugin>
-                    <artifactId>maven-javadoc-plugin</artifactId>
-                    <version>${maven-javadoc-plugin.version}</version>
                 </plugin>
                 <plugin>
                     <artifactId>maven-surefire-plugin</artifactId>

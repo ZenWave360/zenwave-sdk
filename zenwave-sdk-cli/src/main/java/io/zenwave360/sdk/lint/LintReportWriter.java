@@ -112,6 +112,10 @@ public class LintReportWriter implements Processor {
             }
         }
         run.notes().forEach(note -> report.append(note).append('\n'));
+        if (run.project() != null) {
+            report.append("%s: %d files\n".formatted(run.project().file(), run.project().files().size()));
+            run.project().files().forEach(file -> report.append("    %s: %s\n".formatted(file.kind(), file.file())));
+        }
         return report.toString();
     }
 
@@ -137,11 +141,29 @@ public class LintReportWriter implements Processor {
         summary.put("errors", run.errors());
         summary.put("warnings", run.warnings());
         envelope.put("summary", summary);
+        if (run.project() != null) {
+            envelope.put("project", Map.of("file", run.project().file(), "files", run.project().files().stream().map(LintReportWriter::jsonFile).toList()));
+        }
         envelope.put("diagnostics", run.diagnostics().stream().map(this::jsonDiagnostic).toList());
         if (!run.toolFailures().isEmpty()) {
             envelope.put("toolFailures", run.toolFailures());
         }
         return envelope;
+    }
+
+    private static Map<String, Object> jsonFile(LintRun.UsedFile file) {
+        var value = new LinkedHashMap<String, Object>();
+        value.put("kind", file.kind());
+        value.put("file", file.file());
+        if (file.from() != null) {
+            value.put("from", file.from());
+        }
+        return value;
+    }
+
+    /** SARIF has no base for an address. */
+    private static Map<String, Object> sarifFile(String file) {
+        return file.contains("://") ? Map.of("uri", file) : Map.of("uri", file, "uriBaseId", "%SRCROOT%");
     }
 
     private Map<String, Object> jsonDiagnostic(LintDiagnostic diagnostic) {
@@ -220,6 +242,9 @@ public class LintReportWriter implements Processor {
         var sarifRun = new LinkedHashMap<String, Object>();
         sarifRun.put("tool", Map.of("driver", driver));
         sarifRun.put("originalUriBaseIds", Map.of("%SRCROOT%", Map.of("uri", sourceRootUri(run))));
+        if (run.project() != null) {
+            sarifRun.put("artifacts", run.project().files().stream().map(file -> Map.of("location", sarifFile(file.file()))).toList());
+        }
         sarifRun.put("results", run.diagnostics().stream().map(d -> sarifResult(d, ruleIds.indexOf(d.ruleId()))).toList());
         sarifRun.put("invocations", List.of(invocation));
 
@@ -238,7 +263,7 @@ public class LintReportWriter implements Processor {
         result.put("message", Map.of("text", diagnostic.message()));
         result.put("locations", List.of(Map.of(
                 "physicalLocation", Map.of(
-                        "artifactLocation", Map.of("uri", diagnostic.file(), "uriBaseId", "%SRCROOT%"),
+                        "artifactLocation", sarifFile(diagnostic.file()),
                         "region", Map.of(
                                 "startLine", diagnostic.line(),
                                 "startColumn", diagnostic.column(),
