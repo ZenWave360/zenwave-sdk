@@ -176,11 +176,17 @@ class ZDLUiUtilsTest {
                 }
                 service DeskService for (Order) { closeOrder(id) OrderRoot  readOrder(@natural id) OrderRoot  countOrders() Long }
                 service Service for (Booking) { getBooking(@natural id) Booking? }
+                service BookingService for (Booking) { countBookings() Long }
+                @aggregate entity CustomerOrder { code String }
+                service OrderService for (CustomerOrder) { countAll() Long }
                 """);
         var desk = ZdlModels.service(zdl, "DeskService");
         var bookings = ZdlModels.service(zdl, "Service");
         assertEquals(List.of("OrderRoot", "Booking"), List.of(ZDLUiUtils.aggregate(desk, zdl).get("name"), ZDLUiUtils.aggregate(bookings, zdl).get("name")));
         assertEquals(List.of("Desk", "Service"), List.of(ZDLUiUtils.serviceName(desk), ZDLUiUtils.serviceName(bookings)));
+        assertEquals(List.of("Desk", "Bookings", "Customer orders"),
+                List.of("DeskService", "BookingService", "OrderService").stream().map(s -> ZDLUiUtils.serviceTitle(ZdlModels.service(zdl, s), zdl)).toList());
+        assertEquals("order root", ZDLUiUtils.aggregateLabel(desk, zdl));
         assertEquals("state", ZDLUiUtils.statusField(desk, zdl));
         assertNull(ZDLUiUtils.statusField(bookings, zdl));
 

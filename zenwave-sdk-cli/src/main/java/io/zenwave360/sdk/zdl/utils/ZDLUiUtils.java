@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 import org.apache.commons.lang3.math.NumberUtils;
 
 import io.zenwave360.sdk.utils.JSONPath;
+import io.zenwave360.sdk.utils.NamingUtils;
 
 /** What the ZDL says of a UI, as data: services with {@code @ui}, where a command goes afterwards, and the control of a field. */
 public class ZDLUiUtils {
@@ -38,6 +39,23 @@ public class ZDLUiUtils {
     public static String serviceName(Map<String, Object> service) {
         String name = String.valueOf(service.get("name"));
         return name.length() > "Service".length() && name.endsWith("Service") ? name.substring(0, name.length() - "Service".length()) : name;
+    }
+
+    /** The aggregate in a text, {@code subscription} (spec:flows/template-sets#ts-r17). */
+    public static String aggregateLabel(Map<String, Object> service, Map<String, Object> zdl) {
+        Map<String, Object> aggregate = aggregate(service, zdl);
+        return aggregate == null ? null : NamingUtils.humanize(String.valueOf(aggregate.get("name")), "lower");
+    }
+
+    /**
+     * The name of the pages of a service: its aggregates, {@code Subscriptions}, when it has the name of the aggregate or of the end of it; else
+     * its own, {@code Staff desk} (spec:flows/template-sets#ts-r17).
+     */
+    public static String serviceTitle(Map<String, Object> service, Map<String, Object> zdl) {
+        Map<String, Object> aggregate = aggregate(service, zdl);
+        String name = serviceName(service);
+        boolean isOfAggregate = aggregate != null && String.valueOf(aggregate.get("name")).endsWith(name);
+        return NamingUtils.humanize(isOfAggregate ? String.valueOf(aggregate.get("classNamePlural")) : name, null);
     }
 
     /** The field of the {@code @lifecycle} of the aggregate, null without one (spec:flows/template-sets#ts-r17). */

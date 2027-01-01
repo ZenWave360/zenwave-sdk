@@ -844,6 +844,8 @@ What the ZDL says of the screens of a service, as data for any framework.
 | `services(zdl)` | List&lt;Map&gt; | Services with `@ui`, in the order of the model. |
 | `aggregate(service, zdl)` | Map | Entity of the pages of a service: its first aggregate, or the root of it. |
 | `serviceName(service)` | String | Name of a service without `Service`, for its files and its menu. |
+| `serviceTitle(service, zdl)` | String | Name of the pages of a service: `Subscriptions`, or its own, `Staff desk`. |
+| `aggregateLabel(service, zdl)` | String | Aggregate of a service in a text, `subscription`. |
 | `statusField(service, zdl)` | String | Field of the `@lifecycle` of the aggregate of a service, or null. |
 | `key(method, service, zdl)` | List&lt;Map&gt; | Key of the page of a method, `[{name, type}]`: the id, with a null type, or the natural id fields; empty without an id. |
 | `navigation(method, service, zdl, pages?)` | Map | Where a command goes, from its `@ui(onSuccess, onFailure)`, checked: `{onSuccess: {page, redirect, written, parts}, onFailure: [{error, exceptionName, page, redirect, written, parts}]}`. `pages`: `{list, details}`, which pages the service has; by default, by role. |
