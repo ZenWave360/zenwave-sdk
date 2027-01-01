@@ -43,6 +43,7 @@ public class ZDLUiUtils {
         final boolean hasList;
         final boolean hasDetails;
         final boolean returnsAggregate;
+        final boolean isDelete;
 
         Navigation(Map<String, Object> method, Map<String, Object> service, Map<String, Object> zdl, Map<String, Object> pages) {
             this.method = method;
@@ -50,6 +51,7 @@ public class ZDLUiUtils {
             String aggregate = ZDLMethodRoleUtils.aggregateName(service, zdl);
             this.entity = aggregate == null ? null : JSONPath.get(zdl, "$.entities['" + aggregate + "']");
             this.returnsAggregate = ZDLMethodRoleUtils.returnsAggregate(method, service, zdl);
+            this.isDelete = "delete".equals(ZDLMethodRoleUtils.methodRole(method, service, zdl));
             if (pages != null) {
                 this.hasList = ZDLMethodRoleUtils.isOn(pages.get("list"));
                 this.hasDetails = ZDLMethodRoleUtils.isOn(pages.get("details"));
@@ -69,9 +71,9 @@ public class ZDLUiUtils {
             return navigation;
         }
 
-        /** spec:roadmap/ui-navigation#un-r1 */
+        /** spec:roadmap/ui-navigation#un-r1: a deleted aggregate has no details to show, also when it is returned. */
         private Map<String, Object> byDefault() {
-            String page = returnsAggregate && hasDetails ? "details" : hasList ? "list" : null;
+            String page = returnsAggregate && hasDetails && !isDelete ? "details" : hasList ? "list" : null;
             return target(page, page != null, false, List.of());
         }
 

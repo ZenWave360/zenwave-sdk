@@ -77,6 +77,11 @@ class ZDLUiUtilsTest {
     }
 
     @Test
+    void byDefaultADeletedAggregateGoesToTheListAlsoWhenItIsReturned() {
+        assertEquals(page("list", true, false), navigation("@delete(\"/{code}\")", "deleteBooking(@natural id) Booking").get("onSuccess"));
+    }
+
+    @Test
     void byDefaultToTheDetailsOfWhatItReturnsElseToTheList() {
         assertEquals(Map.of("onSuccess", page("details", true, false), "onFailure", List.of()), navigation("", "pay(id) Booking"));
         assertEquals(page("list", true, false), navigation("", "drop(id)").get("onSuccess"));

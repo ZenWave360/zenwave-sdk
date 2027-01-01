@@ -854,7 +854,7 @@ What the ZDL says of the screens of a service, as data for any framework.
                  parts: [ { text: '/help/' }, { param: 'code', from: 'key' } ] } ] }
 ```
 
-- `page`: `list`, `details`, `path`, or null when the service has no page to go to. By default, the details of the aggregate that the command returns, else the list.
+- `page`: `list`, `details`, `path`, or null when the service has no page to go to. By default, the details of the aggregate that the command returns, else the list; after a `delete`, the list.
 - `parts`: the pieces of a path. `from` says where the value is: `key` (the id or the natural id fields), `base` (a variable of the path of `@ui`), `result` (a field of the returned aggregate, only in `onSuccess`).
 - It fails, naming the method, for an unknown page, a page that the service does not have, `...Details` without an id to show, an error that the method does not declare, an unknown `{parameter}` and a path without `redirect:`.
 
