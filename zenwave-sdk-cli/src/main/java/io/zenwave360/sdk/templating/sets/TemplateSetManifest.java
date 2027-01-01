@@ -13,7 +13,11 @@ public class TemplateSetManifest {
     public static final String MANIFEST_FILE = "zenwave-templates.yml";
 
     public static class Entry {
+        /** {@code single} when the entry has {@code forEach} and no slot. */
         public String slot;
+        /** One {@code {{...}}} expression whose value is a list: one file per element, named {@link #as} in the model. */
+        public String forEach;
+        public String as;
         public String template;
         public String target;
         public String when;

@@ -10,23 +10,30 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.github.jknack.handlebars.Context;
 import com.github.jknack.handlebars.Handlebars;
+import com.github.jknack.handlebars.HandlebarsException;
 import com.github.jknack.handlebars.context.FieldValueResolver;
 import com.github.jknack.handlebars.context.JavaBeanValueResolver;
 import com.github.jknack.handlebars.context.MapValueResolver;
 import com.github.jknack.handlebars.helper.ConditionalHelpers;
 import com.github.jknack.handlebars.helper.StringHelpers;
 import com.github.jknack.handlebars.io.*;
+import io.zenwave360.sdk.templating.sets.TemplateSetException;
 import io.zenwave360.sdk.templating.sets.TemplateSetSource;
 import io.zenwave360.sdk.utils.ClassLoaderUtils;
 
 public class HandlebarsEngine implements TemplateEngine {
 
+    /** Keeps the value of its second param: handlebars.java evaluates the first one twice. */
+    private static final String VALUE_HELPER = "zw.value";
+
     Context context;
+    private Object evaluated;
     private final List<TemplateSetTemplateLoader> templateSetLoaders = new ArrayList<>();
     private final ScriptAwareHandlebars scriptAwareHandlebars = new ScriptAwareHandlebars();
     Handlebars handlebars = scriptAwareHandlebars.with(buildTemplateLoader());
@@ -49,6 +56,10 @@ public class HandlebarsEngine implements TemplateEngine {
         handlebars.registerHelpers(AnnotationHelper.class);
         handlebars.registerHelpers(StringHelpers.class);
         handlebars.registerHelpers(new VisitedHelper());
+        handlebars.registerHelper(VALUE_HELPER, (ignored, options) -> {
+            evaluated = options.param(0, null);
+            return "";
+        });
     }
 
     /**
@@ -109,6 +120,37 @@ public class HandlebarsEngine implements TemplateEngine {
         return handlebars.compileInline(template).apply(model);
     }
 
+    /** The value of the {@code forEach} expression, not its text. */
+    private Object evaluate(ForEach forEach, Map<String, Object> model) {
+        try {
+            String param = forEach.asParam(name -> handlebars.helper(name) != null);
+            handlebars.compileInline("{{" + VALUE_HELPER + " 0 " + param + "}}").apply(model);
+            return evaluated;
+        } catch (IOException | HandlebarsException e) {
+            var error = new TemplateSetException(forEach.entry() + ".forEach: error evaluating '" + forEach.expression() + "': " + e.getMessage());
+            error.initCause(e);
+            throw error;
+        } finally {
+            evaluated = null;
+        }
+    }
+
+    /** Processes the template once per element, each with the model and the element (spec:flows/template-sets#ts-r2). */
+    private List<TemplateOutput> processForEach(Map<String, Object> model, TemplateInput templateInput,
+            BiFunction<Map<String, Object>, List<TemplateInput>, List<TemplateOutput>> process) {
+        ForEach forEach = templateInput.getForEach();
+        TemplateInput template = new TemplateInput(templateInput).withForEach(null);
+        List<TemplateOutput> outputs = new ArrayList<>();
+        for (Object element : forEach.elements(evaluate(forEach, model))) {
+            Map<String, Object> elementModel = new HashMap<>(model);
+            elementModel.put(forEach.as(), element);
+            outputs.addAll(process.apply(elementModel, List.of(template)));
+        }
+        outputs.forEach(output -> output.setForEach(forEach));
+        ForEach.checkTargets(outputs);
+        return outputs;
+    }
+
     @Override
     public TemplateOutput processTemplate(Map<String, Object> model, TemplateInput templateInput) {
         return this.processTemplates(model, List.of(templateInput)).get(0);
@@ -121,7 +163,9 @@ public class HandlebarsEngine implements TemplateEngine {
         contextModel.putAll(apiModel);
         List<TemplateOutput> templateOutputList = new ArrayList<>();
         templateInputs.forEach(templateInput -> {
-            if (!isSkipped(templateInput, apiModel)) {
+            if (templateInput.getForEach() != null) {
+                templateOutputList.addAll(processForEach(apiModel, templateInput, this::processTemplates));
+            } else if (!isSkipped(templateInput, apiModel)) {
                 try {
                     String targetFile = handlebars.compileInline(templateInput.getTargetFile()).apply(context);
                     String templateLocation = handlebars.compileInline(templateInput.getTemplateLocation()).apply(context);
@@ -153,7 +197,9 @@ public class HandlebarsEngine implements TemplateEngine {
         contextModel.putAll(apiModel);
         List<TemplateOutput> templateOutputList = new ArrayList<>();
         templateInputs.forEach(templateInput -> {
-            if (!isSkipped(templateInput, apiModel)) {
+            if (templateInput.getForEach() != null) {
+                templateOutputList.addAll(processForEach(apiModel, templateInput, this::processTemplateNames));
+            } else if (!isSkipped(templateInput, apiModel)) {
                 try {
                     String targetFile = handlebars.compileInline(templateInput.getTargetFile()).apply(context);
                     String templateLocation = handlebars.compileInline(templateInput.getTemplateLocation()).apply(context);

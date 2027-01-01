@@ -323,12 +323,14 @@ public class TemplateSetCheckProcessor implements Processor, ConfigurationProvid
 
     private static void printEntries(TemplateSet set, PrintStream out) {
         List<String[]> rows = new ArrayList<>();
-        rows.add(new String[] { "slot", "template", "origin", "target", "when" });
+        boolean hasForEach = set.getEffectiveEntries().stream().anyMatch(entry -> entry.forEach() != null);
+        rows.add(row(hasForEach, "slot", "forEach", "template", "origin", "target", "when"));
         for (TemplateSet.ResolvedEntry entry : set.getEffectiveEntries()) {
-            rows.add(new String[] { s(entry.slot()), s(entry.templateLocation()), s(entry.origin()) + (entry.raw() ? ", raw" : ""), s(entry.target()),
-                    s(entry.when()) });
+            var forEach = entry.forEach();
+            rows.add(row(hasForEach, s(entry.slot()), forEach == null ? "" : forEach.expression() + " as " + forEach.as(), s(entry.templateLocation()),
+                    s(entry.origin()) + (entry.raw() ? ", raw" : ""), s(entry.target()), s(entry.when())));
         }
-        int[] widths = new int[5];
+        int[] widths = new int[rows.get(0).length];
         rows.forEach(row -> {
             for (int i = 0; i < row.length; i++) {
                 widths[i] = Math.max(widths[i], row[i].length());
@@ -341,6 +343,13 @@ public class TemplateSetCheckProcessor implements Processor, ConfigurationProvid
             }
             out.println("  " + line);
         }
+    }
+
+    /** The cells of a row, without the {@code forEach} one when no entry has it. */
+    private static String[] row(boolean hasForEach, String slot, String forEach, String... cells) {
+        List<String> row = new ArrayList<>(hasForEach ? List.of(slot, forEach) : List.of(slot));
+        row.addAll(List.of(cells));
+        return row.toArray(new String[0]);
     }
 
     private static void printOptions(TemplateSet set, PrintStream out) {
