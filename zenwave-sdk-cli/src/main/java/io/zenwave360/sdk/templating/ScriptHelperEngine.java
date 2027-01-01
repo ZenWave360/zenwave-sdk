@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -191,7 +192,17 @@ public final class ScriptHelperEngine {
 
     /** The current library object {@code helpers.<id>}, or null. */
     private Object libraryObject(String id) {
+        return libraryObject(engine, id);
+    }
+
+    private static Object libraryObject(JsEngine engine, String id) {
         return engine.get(HELPERS_GLOBAL) instanceof Map<?, ?> holder ? holder.get(id) : null;
+    }
+
+    /** The JS function put in the place of a library function, or null: for the library functions that call it from Java. */
+    private static Function<Object, Object> override(JsEngine engine, String id, Map<String, JsHostFunction> members, String function) {
+        Object current = libraryObject(engine, id) instanceof Map<?, ?> object ? object.get(function) : null;
+        return current instanceof JsFunctionHandle handle && current != members.get(function) ? value -> handle.callRaw(value) : null;
     }
 
     private static String reservedName(String file, String name) {
@@ -206,7 +217,7 @@ public final class ScriptHelperEngine {
         String object = HELPERS_GLOBAL + "." + id;
         StringBuilder js = new StringBuilder(object).append(" = {};\n");
         for (HelperFunction function : library.functions()) {
-            members.put(function.name(), args -> function.invoke(id, args));
+            members.put(function.name(), args -> function.invoke(id, args, name -> override(engine, id, members, name)));
             js.append(object).append('.').append(function.name()).append(" = ").append(holder).append('.').append(function.name()).append(";\n");
         }
         engine.put(holder, new LinkedHashMap<>(members));
@@ -273,7 +284,7 @@ public final class ScriptHelperEngine {
         Object member = object instanceof Map<?, ?> map ? map.get(definition.name()) : null;
         try {
             if (member == original) {
-                return definition.invoke(libraryId, args);
+                return definition.invoke(libraryId, args, function -> override(engine, libraryId, libraryFunctions.get(libraryId), function));
             }
             if (member instanceof JsFunctionHandle handle) {
                 return handle.callRawWithThis(toJs(options.context.model()), args.toArray());
