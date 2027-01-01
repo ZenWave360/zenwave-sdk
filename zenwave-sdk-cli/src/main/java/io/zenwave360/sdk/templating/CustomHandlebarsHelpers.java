@@ -431,41 +431,13 @@ public class CustomHandlebarsHelpers {
 
     // ---- humanize
 
-    private static final java.util.regex.Pattern WORD_BOUNDARY = java.util.regex.Pattern.compile("(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|[\\s_\\-.]+");
-
     /**
      * camelCase, PascalCase, kebab-case and snake_case to words: {@code paymentMethods} to {@code Payment methods}.
      * Hash {@code case}: {@code sentence} (default, first word capitalized), {@code lower}, {@code title}. All-caps words
      * of 2+ letters are acronyms and keep their case in every mode ({@code HTTPStatus} to {@code HTTP status}).
      */
     public static String humanize(Object text, Options options) {
-        if (text == null) {
-            return null;
-        }
-        Object caseOption = options.hash("case", "sentence");
-        String mode = String.valueOf(caseOption).toLowerCase(Locale.ROOT);
-        if (!List.of("sentence", "lower", "title").contains(mode)) {
-            throw new IllegalArgumentException("humanize: unknown case '" + mode + "' (valid: sentence, lower, title)");
-        }
-        var words = new ArrayList<String>();
-        for (String word : WORD_BOUNDARY.split(text.toString().trim())) {
-            if (!word.isEmpty()) {
-                words.add(word);
-            }
-        }
-        var result = new ArrayList<String>();
-        for (int i = 0; i < words.size(); i++) {
-            String word = words.get(i);
-            boolean acronym = word.length() > 1 && word.equals(word.toUpperCase(Locale.ROOT)) && word.chars().anyMatch(Character::isLetter);
-            if (acronym) {
-                result.add(word);
-                continue;
-            }
-            word = word.toLowerCase(Locale.ROOT);
-            boolean capitalize = mode.equals("title") || (mode.equals("sentence") && i == 0);
-            result.add(capitalize ? StringUtils.capitalize(word) : word);
-        }
-        return String.join(" ", result);
+        return text == null ? null : NamingUtils.humanize(text.toString(), String.valueOf((Object) options.hash("case", "sentence")));
     }
 
     // ---- arithmetic
