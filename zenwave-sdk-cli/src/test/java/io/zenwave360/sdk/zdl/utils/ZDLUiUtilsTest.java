@@ -1,6 +1,7 @@
 package io.zenwave360.sdk.zdl.utils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -156,5 +157,41 @@ class ZDLUiUtilsTest {
     void controls(String control, String field) {
         var zdl = ZdlModels.parse("enum Status { A, B }\ninput I {\n" + field.replace('\'', '"') + "\n}");
         assertEquals(control, ZDLUiUtils.controlKind(JSONPath.get(zdl, "$.inputs.I.fields.f")));
+    }
+
+    /** spec:flows/template-sets#ts-r17 */
+    @Test
+    void aggregateNameStatusAndKeyOfAService() {
+        var zdl = ZdlModels.parse("""
+                aggregate Order (OrderRoot) { }
+                @lifecycle(field: state, initial: OPEN)
+                entity OrderRoot { state OrderState required }
+                enum OrderState { OPEN, CLOSED }
+                @aggregate
+                entity Booking {
+                    @naturalId
+                    year Integer required
+                    @naturalId
+                    code String required
+                }
+                service DeskService for (Order) { closeOrder(id) OrderRoot  readOrder(@natural id) OrderRoot  countOrders() Long }
+                service Service for (Booking) { getBooking(@natural id) Booking? }
+                """);
+        var desk = ZdlModels.service(zdl, "DeskService");
+        var bookings = ZdlModels.service(zdl, "Service");
+        assertEquals(List.of("OrderRoot", "Booking"), List.of(ZDLUiUtils.aggregate(desk, zdl).get("name"), ZDLUiUtils.aggregate(bookings, zdl).get("name")));
+        assertEquals(List.of("Desk", "Service"), List.of(ZDLUiUtils.serviceName(desk), ZDLUiUtils.serviceName(bookings)));
+        assertEquals("state", ZDLUiUtils.statusField(desk, zdl));
+        assertNull(ZDLUiUtils.statusField(bookings, zdl));
+
+        var id = ZDLUiUtils.key(ZdlModels.method(zdl, "DeskService", "closeOrder"), desk, zdl);
+        assertEquals("id", id.get(0).get("name"));
+        assertNull(id.get(0).get("type"));
+        assertEquals(List.of(Map.of("name", "year", "type", "Integer"), Map.of("name", "code", "type", "String")),
+                ZDLUiUtils.key(ZdlModels.method(zdl, "Service", "getBooking"), bookings, zdl));
+        assertEquals(List.of(), ZDLUiUtils.key(ZdlModels.method(zdl, "DeskService", "countOrders"), desk, zdl));
+        var readOrder = ZdlModels.method(zdl, "DeskService", "readOrder");
+        var message = assertThrows(IllegalArgumentException.class, () -> ZDLUiUtils.key(readOrder, desk, zdl)).getMessage();
+        assertEquals("@ui of DeskService.readOrder(@natural id): OrderRoot has no @naturalId field", message);
     }
 }

@@ -86,13 +86,14 @@ class TemplateSetUiLibraryTest {
 
     @Test
     void fromJs() throws IOException {
-        assertEquals("action|pay|HELD|goodNotes|null|pay,Booking|Pay Booking|Be|1|details|list|code,notes,payer|card",
+        assertEquals("action|pay|HELD|goodNotes|null|pay,Booking|Pay Booking|Be|1|Booking|Booking|id|details|list|code,notes,payer|card",
                 render("zdl, naming, ui, all.js", "{{{all pay service zdl}}}", "all.js", """
                         function all(method, service, zdl) {
                           const z = helpers.zdl, n = helpers.naming, u = helpers.ui;
                           const nav = u.navigation(method, service, zdl), form = u.formModel('Booking', zdl);
                           return [z.methodRole(method, service, zdl), z.actionName(method, service, zdl), z.transitionFrom(method).join(), z.typeRules('Booking', zdl)[0].name,
                             String(z.operation(method, zdl)), n.words(method.name).join(), n.humanize(method.name, 'title'), n.capitalize('be'), u.services(zdl).length,
+                            u.aggregate(service, zdl).name, u.serviceName(service), u.key(method, service, zdl)[0].name,
                             nav.onSuccess.page, nav.onFailure[0].page, form.items.map(i => i.name).join(), form.items[2].requiredNames[0]].join('|');
                         }
                         """));

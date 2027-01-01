@@ -28,6 +28,54 @@ public class ZDLUiUtils {
         return services.values().stream().filter(service -> ZDLMethodRoleUtils.isOn(JSONPath.get(service, "$.options.ui"))).toList();
     }
 
+    /** The entity whose pages a service has: its first aggregate, or the root of it. Null if none (spec:flows/template-sets#ts-r17). */
+    public static Map<String, Object> aggregate(Map<String, Object> service, Map<String, Object> zdl) {
+        String name = ZDLMethodRoleUtils.aggregateName(service, zdl);
+        return name == null ? null : JSONPath.get(zdl, "$.entities['" + name + "']");
+    }
+
+    /** The name of the service without {@code Service}: two services of one aggregate do not share it (spec:flows/template-sets#ts-r17). */
+    public static String serviceName(Map<String, Object> service) {
+        String name = String.valueOf(service.get("name"));
+        return name.length() > "Service".length() && name.endsWith("Service") ? name.substring(0, name.length() - "Service".length()) : name;
+    }
+
+    /** The field of the {@code @lifecycle} of the aggregate, null without one (spec:flows/template-sets#ts-r17). */
+    public static String statusField(Map<String, Object> service, Map<String, Object> zdl) {
+        Map<String, Object> aggregate = aggregate(service, zdl);
+        return aggregate == null ? null : JSONPath.get(aggregate, "$.options.lifecycle.field") instanceof String field ? field : null;
+    }
+
+    /**
+     * {@code [{name, type}]}, the key of the page of a method: the id, with a null type, or the natural id fields. Empty without an id
+     * (spec:flows/template-sets#ts-r17).
+     */
+    public static List<Map<String, Object>> key(Map<String, Object> method, Map<String, Object> service, Map<String, Object> zdl) {
+        if (method.get("paramId") == null) {
+            return List.of();
+        }
+        if (!Boolean.TRUE.equals(method.get("naturalId"))) {
+            return List.of(keyField("id", null));
+        }
+        Map<String, Object> aggregate = aggregate(service, zdl);
+        List<Map<String, Object>> fields = new ArrayList<>();
+        if (aggregate != null) {
+            ZDLFindUtils.naturalIdFields(aggregate).forEach(field -> fields.add(keyField(field.get("name"), field.get("type"))));
+        }
+        if (fields.isEmpty()) {
+            throw new IllegalArgumentException("@ui of " + service.get("name") + "." + method.get("name") + "(@natural id): "
+                    + (aggregate == null ? "the service" : aggregate.get("name")) + " has no @naturalId field");
+        }
+        return fields;
+    }
+
+    private static Map<String, Object> keyField(Object name, Object type) {
+        Map<String, Object> field = new LinkedHashMap<>();
+        field.put("name", name);
+        field.put("type", type);
+        return field;
+    }
+
     /**
      * {@code {onSuccess, onFailure}} of the {@code @ui} of a command, checked; {@code pages} is {@code {list, details}}, the pages of the service, null to
      * look for them by role (spec:flows/template-sets#ts-r11).
