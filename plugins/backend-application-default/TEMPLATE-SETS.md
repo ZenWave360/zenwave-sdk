@@ -82,6 +82,10 @@ generators:                           # required, >= 1 section
         when: "{{not (skipEntityRepository)}}"
         overwrite: true
         format: JAVA
+      - forEach: "{{zdl.allErrors zdl}}"  # one file per element of a list, see "forEach" (zdl.x needs helpers: [ zdl ])
+        as: error
+        template: docs/Error.md.hbs
+        target: "docs/errors/{{error.name}}.md"
 ```
 
 ### Top level
@@ -133,13 +137,43 @@ Declared in `options` (shared) or per section `options` (section wins on same na
 
 | Key | Required | Description |
 |---|---|---|
-| `slot` | yes | Slot name, see [Slots](#slots). Unknown slot = error. |
+| `slot` | yes, no with `forEach` | Slot name, see [Slots](#slots). Unknown slot = error. |
+| `forEach` | no | One `{{...}}` expression whose value is a list: the entry makes one file per element. See [forEach](#foreach). |
+| `as` | with `forEach` | Name of the element in `target`, `when` and the template. |
 | `template` | yes | Path relative to set root. `.hbs` optional. Same path as an inherited template = replace it. |
 | `target` | yes | Output path, inline handlebars. |
 | `when` | no | Inline handlebars. Generated only if the rendered result is non-empty and not `false`, `[]` or `{}` (an empty list/map rendered as is, e.g. `{{jsonPath zdl "$.entities[*].options.auditing"}}` with no match). Can call base skip helpers, e.g. `{{not (skipEntityRepository)}}`, and partials, e.g. `{{> templates/partials/aggregate-root.hbs}}` (see [Template resolution](#template-resolution)). |
 | `overwrite` | no, `true` | `false` = do not overwrite an existing file. |
 | `format` | from target | `JAVA`, `KOTLIN`, `YAML`, `JDL`, `JSON`, `SQL`, `GHERKIN`, `MARKDOWN`. Default from target extension: `.java` JAVA, `.kt` KOTLIN, `.yml`/`.yaml` YAML, `.json` JSON, `.sql` SQL, `.feature` GHERKIN, `.md` MARKDOWN, `.jdl`/`.zdl` JDL; otherwise no formatting. |
 | `raw` | no, `false` | `true` = copy the file verbatim, see [Raw files](#raw-files). Not allowed with `format`. |
+
+### forEach
+
+An entry goes over any list that a helper returns: a JS helper, a [library](#helper-libraries) function or a path of the model.
+
+```yaml
+helpers: [ zdl, ui, helpers/framework.js ]
+generators:
+  zdl-project:
+    templates:
+      - forEach: '{{uiPages "list" zdl}}'       # JS helper of the set
+        as: page
+        template: templates/list.html.hbs
+        target: 'src/views/{{page.file}}.html'
+      - slot: service                           # the list is asked for each service
+        forEach: '{{zdl.methodErrors service.methods.pay}}'
+        as: failure
+        template: templates/failure.html.hbs
+        target: 'src/views/{{service.name}}/{{failure.name}}.html'
+```
+
+- The element is in `target`, `when` and the template by its `as` name, beside `zdl`, `layout`, the options and the keys of the slot. `when` is asked for each element, `forEach` once. `overwrite`, `format` and `raw` work as in any entry.
+- Without `slot` the entry is evaluated once, as in `single`. With it, once for each thing of the slot, and the expression sees its keys.
+- A map is read by its values, as `{{#each}}` does: `forEach: '{{zdl.entities}}'` goes over the entities.
+- An empty list, `null` or no value: no files, no warning. So a typo in a path of the model generates nothing.
+- Errors before generating, and in `TemplateSetCheck`: `forEach` without `as` or `as` without `forEach`; an `as` that is not a name (letters, digits, `_`) or that hides `zdl`, `context`, `generator`, `layout`, a key of its slot or an option of the set; a `forEach` that is not exactly one `{{...}}` expression or has a syntax error.
+- Errors while generating: a value that is not a list or a map, and two elements that write the same file.
+- Only in sections that read a ZDL, not in those of the [AsyncAPI generator](#asyncapi-generator).
 
 ### Raw files
 
@@ -280,7 +314,7 @@ Helpers added for template sets:
 
 | Helper | Example |
 |---|---|
-| `assignRoot name value` | `{{assignRoot "last" this}}` writes to the root model (visible after nested `{{#each}}`); also block form. `assign` unchanged. |
+| `assignRoot name value` | `{{assignRoot "last" this}}` writes to the root model (visible after nested `{{#each}}`); also block form. Neither `assignRoot` nor `assign` writes a `null` value: the previous one stays, so in an `{{#each}}` it can be the one of an earlier turn. |
 | `includes collection value` | `{{#if (includes list "a")}}` list, array, map keys; substring for strings. |
 | `uniq collection [property]` | `{{#each (uniq list "name")}}` no duplicates, order kept. |
 | `split string separator` | `{{#each (split config.basePackage ".")}}` literal separator, returns list. |
@@ -588,7 +622,7 @@ URLs with user-info (`https://user:pass@host/...`) are rejected: use `authentica
 
 ## Validation
 
-Errors are collected and reported together, format `template set '<name>' (<source>): <field>: <problem>`. Checked: manifest syntax and required fields, `requires`, `extends` (resolvable, is a `ProjectTemplates`), slot names, template files exist (raw entries included), `remove` paths, section `plugin` (FQ class name of an available `Plugin`; matches the running plugin), option types/enum/required, clashes with existing fields, handlebars syntax of `target` and `when`. `TemplateSetCheck` also compiles the manifest entry templates and every `.hbs` file of the set outside `tests/` (partials included), except raw files; generation compiles templates lazily.
+Errors are collected and reported together, format `template set '<name>' (<source>): <field>: <problem>`. Checked: manifest syntax and required fields, `requires`, `extends` (resolvable, is a `ProjectTemplates`), slot names, template files exist (raw entries included), `remove` paths, section `plugin` (FQ class name of an available `Plugin`; matches the running plugin), option types/enum/required, clashes with existing fields, handlebars syntax of `target` and `when`, [`forEach` and `as`](#foreach). `TemplateSetCheck` also compiles the manifest entry templates and every `.hbs` file of the set outside `tests/` (partials included), except raw files; generation compiles templates lazily.
 
 ## TemplateSetCheck
 
@@ -600,7 +634,7 @@ jbang zw -p TemplateSetCheck templates=./my-set [plugin=backend-application-defa
 
 | Mode | Does |
 |---|---|
-| default (`check`) | Loads and validates the set (all sections, or `plugin=`/`#section`). Plugin per section: its `plugin:`, else its key as plugin id, else (section selected with `#section`/`plugin=`) `plugin=` or a test case `options.yml` `plugin:` naming a plugin. Other sections without plugin are skipped (`no plugin for section '<key>': declare plugin: <FQ class name>`); an explicitly selected one is checked without generator specific checks. `required` options without value are not errors here (nothing is rendered); types, enum values and defaults are still checked. Compiles every set `.hbs` and `when`/`target` expression. Prints the effective entries table: slot, template, origin (`, raw` for raw entries), target, when. Origins: `inherited`, `inherited, removed`, `inherited, replaced`, `inherited, removed/replaced if location = <path>` (dynamic match), and for manifest entries `set`, `base`, `classpath`, `override` (`override if location = <path>`). Lists manifest warnings. Fails with `nothing was checked` if no section matches an available plugin. |
+| default (`check`) | Loads and validates the set (all sections, or `plugin=`/`#section`). Plugin per section: its `plugin:`, else its key as plugin id, else (section selected with `#section`/`plugin=`) `plugin=` or a test case `options.yml` `plugin:` naming a plugin. Other sections without plugin are skipped (`no plugin for section '<key>': declare plugin: <FQ class name>`); an explicitly selected one is checked without generator specific checks. `required` options without value are not errors here (nothing is rendered); types, enum values and defaults are still checked. Compiles every set `.hbs` and `when`/`target` expression. Prints the effective entries table: slot, `forEach` (the expression, not run; only if an entry has it), template, origin (`, raw` for raw entries), target, when. Origins: `inherited`, `inherited, removed`, `inherited, replaced`, `inherited, removed/replaced if location = <path>` (dynamic match), and for manifest entries `set`, `base`, `classpath`, `override` (`override if location = <path>`). Lists manifest warnings. Fails with `nothing was checked` if no section matches an available plugin. |
 | `test=true` | Runs each `tests/<case>/` and compares output: text files ignoring line endings, binary files (e.g. raw outputs) byte for byte. Exit 1 on mismatch, with a unified diff (text) or the sizes (binary). |
 | `strict=true` | With `test=true`: compares the complete trees; generated files missing from `expected/` fail too. |
 | `update=true` | Rewrites the files that exist in `expected/` from current output (binary files as bytes). Folder sets only. |
@@ -689,7 +723,7 @@ generators:
 
 - **Handlebars**: `{{lib.function param...}}`, e.g. `{{{java.fieldType field}}}`, `{{#each (zdl.naturalIdFields entity)}}`, `{{naming.asInstanceName service.name}}`. Only the params written in the template are passed (hash arguments are ignored); optional params (`?`) can be omitted from the end. Use `{{{ }}}` for Java types (`List<Order>`): `{{ }}` escapes `<`.
 - **JS**: each listed library is an object under the reserved global `helpers`, by id: `helpers.java.fieldType(field)`, `helpers.zdl.naturalIdFields(entity)`, `helpers.zdl.jsonPath(entity, '$.options.auditing')`. Libraries are not globals of their own, so a param named `zdl` (the model) does not hide the `zdl` library; a bare `zdl.x(...)` fails with a hint. `helpers` is reserved: a function or global of that name is an error. Model maps passed in reach the Java function unchanged.
-- **Overriding**: the object is mutable. A later JS file can replace one function, `helpers.java.methodReturnType = function (method) { return 'Uni<' + method.returnType + '>'; };`, and both `{{java.methodReturnType method}}` and other JS helpers calling `helpers.java.methodReturnType(...)` get the override (resolved at call time). The rest of the library stays the SDK's. The override receives the same params as the library function, with `this` = the current context when called from a template. It only changes what templates and JS helpers see: SDK Java code calling the original Java utility is not affected. Logged at INFO, listed by `TemplateSetCheck` as a warning.
+- **Overriding**: the object is mutable. A later JS file can replace one function, `helpers.java.methodReturnType = function (method) { return 'Uni<' + method.returnType + '>'; };`, and both `{{java.methodReturnType method}}` and other JS helpers calling `helpers.java.methodReturnType(...)` get the override (resolved at call time). The rest of the library stays the SDK's. The override receives the same params as the library function, with `this` = the current context when called from a template. It only changes what templates and JS helpers see: SDK Java code calling the original Java utility is not affected, except that `ui.formModel` uses the `ui.controlKind` of the set. Logged at INFO, listed by `TemplateSetCheck` as a warning.
 - Functions are pure: explicit params only, no generator state. `zdl` (the model) is always the last required param. Results are strings, booleans, numbers, lists and maps (lists and maps of the model are the model's own objects).
 - Generator state read by the Java backend helpers is not library state: declare it as set options and pass it in. For example, `idJavaType` (backend default: `Long` for JPA, `String` otherwise):
 
@@ -715,7 +749,7 @@ function methodSignature(method, options) {
 
 ### `zdl`
 
-ZDL model queries (find, HTTP, listeners) and jsonPath.
+ZDL model queries (find, HTTP, listeners, roles) and jsonPath.
 
 | Function | Returns | Description |
 |---|---|---|
@@ -734,6 +768,9 @@ ZDL model queries (find, HTTP, listeners) and jsonPath.
 | `findDependentEntities(entityName, zdl)` | List&lt;String&gt; | The entity name followed by the entities/enums referenced by its fields and relationships. |
 | `paginatedEntities(zdl)` | List&lt;String&gt; | Entities returned by `@paginated` methods. |
 | `entitiesReturnedAsList(zdl)` | List&lt;String&gt; | Entities returned as arrays by service methods. |
+| `methodRole(method, service, zdl)` | String | What the method is for a UI: `list`, `create`, `get`, `delete`, `update`, `action` or `other` (see [Roles](#roles-of-the-methods)). |
+| `actionName(method, service, zdl)` | String | Action in kebab-case: the end of the HTTP path after its last `{variable}` (`/{id}/void` -> `void`), else the method name without the aggregate (`pauseSubscription` -> `pause`). |
+| `transitionFrom(method)` | List&lt;String&gt; | The `from` states of its `@transition`, always a list; empty when any state is valid. |
 | `methodErrors(method)` | List&lt;Map&gt; | Errors of the method union: `[{name, output, exceptionName, commit}]`, `output` true when an `output` of that name holds the error data, `commit` true when in `@commitOn`. Empty when none. |
 | `allErrors(zdl)` | List&lt;Map&gt; | Distinct errors of every service method: `[{name, output, exceptionName, outputEntity}]` (`outputEntity` null for an error with a message only). |
 | `exceptionClassName(errorName, hasOutput?)` | String | `<Error>Exception`, unless the name already ends in `Exception`, or in `Error` for an error with no output (an output named `*Error` gets `*ErrorException`, not the DTO name). |
@@ -743,9 +780,11 @@ ZDL model queries (find, HTTP, listeners) and jsonPath.
 | `errorHandlers(zdl, operations?)` | List&lt;Map&gt; | One exception handler entry per distinct error: `[{name, output, exceptionName, outputEntity, status}]`, from the methods of `operations` (by `operationId`) or every service method; the first method declaring an error sets its status. Empty when none (falsy in `#if`). |
 | `isPrimitiveReturnType(method, zdl)` | boolean | True when the method returns a standard field type (`Long`, `Boolean`, ...), not an entity, input, output, enum or event. |
 | `methodRules(method, zdl)` | List&lt;Map&gt; | Business rules the method names in `@rules(...)` (and deprecated `@policy(...)`), in that order, no duplicates: `[{name, aggregate, value}]`, `aggregate` only when the rules block has a name. Empty when none. |
+| `typeRules(typeName, zdl)` | List&lt;Map&gt; | Business rules of an entity, input or output: those of `rules (Type)`, then those that the type and its fields name in `@rules(...)`, no duplicates, shape of `methodRules`. Empty for a name that is not in the model. |
 | `ruleRef(rule, zdlFile, targetFolder)` | String | Reference to a rule for `@ref` comments: `<path of the ZDL>#rules.<Name>.<rule>` (`#rules.<rule>` in a block without a name), the path relative to the generated project, never absolute. `zdlFile` and `targetFolder` are in the template context. |
 | `ruleText(rule)` | String | Text of a rule in one line, for a line comment; print it with `{{{ }}}`. |
 | `httpOption(method)` | Map | HTTP option of a method: `{httpMethod, httpOptions: {path, params, ...}}` (from `@get`, `@post`, `@put`, `@patch`, `@delete`), or null. |
+| `operation(method, zdl)` | Map | OpenAPI operation of the method, in the documents the model provides (`openapi(provider)`), by `operationId` as in the OpenAPI slots, plus `path` and `httpMethod`; or null. |
 | `httpPath(method)` | String | Path of the method HTTP option (`""` if none). |
 | `pathParams(method)` | List&lt;String&gt; | Names of the `{params}` of the method HTTP path. |
 | `queryParams(method, zdl)` | List&lt;Map&gt; | Query params of a method (`params` of its HTTP option, plus parameter entity fields for GET/file upload): `[{name, type, format, description, isArray}]`. |
@@ -762,6 +801,22 @@ Rules of a command as TODOs, with a reference to each one in the ZDL (`zdlFile` 
 {{~/each}}
 ```
 
+#### Roles of the methods
+
+`methodRole` looks at the shape of the method, so a `@put` that is not an edit is not taken for one. The first that applies, in this order:
+
+| Role | When |
+|---|---|
+| `list` | `@paginated`, or it returns an array |
+| `create` | without id, with an input, and not `@get` |
+| `get` | with id, without input nor `@transition`, returns the aggregate of the service, no HTTP annotation other than `@get`, and is `@get`, or optional, or its first word is `get`, `find`, `read`, `load` or `show` |
+| `delete` | with id, without input nor `@transition`, and is `@delete`, or returns nothing and its first word is `delete` or `remove` |
+| `update` | with id and input, without `@transition`, not `@get`, and the input is the aggregate or its first word is `update` |
+| `action` | any other with id, unless it is a query |
+| `other` | the rest, such as `@get countCustomers() Long` or `getCustomerStats(id) CustomerStats` |
+
+A query has `@get`, or has no `@transition` nor HTTP annotation, returns something and its first word is `get`, `find`, `read`, `load`, `show`, `list`, `search` or `count`. The aggregate is the first one of the service; for an `aggregate X (Root)`, its root. To give other roles, wrap it in a helper of your set.
+
 ### `naming`
 
 Name conversions (instance names, case conversions, plural, package folders).
@@ -774,8 +829,46 @@ Name conversions (instance names, case conversions, plural, package folders).
 | `kebabCase(name)` | String | `CustomerOrder` -> `customer-order`. |
 | `snakeCase(name)` | String | `CustomerOrder` -> `customer_order`. |
 | `humanReadable(name)` | String | `CustomerOrder` -> `Customer Order`. |
+| `words(name)` | List&lt;String&gt; | Words as written, digits with their word: `paymentMethod` -> `payment`, `Method`; `URLShortener` -> `URL`, `Shortener`. Empty for null. |
+| `humanize(name, case?)` | String | Text of the `humanize` helper: `paymentMethod` -> `Payment method`, `URLShortener` -> `URL shortener`; `case`: `sentence` (default), `lower` or `title`, another one fails. |
+| `capitalize(text)` | String | First letter in upper case, the rest untouched: `uRL` -> `URL`. |
 | `plural(name)` | String | Naive plural (`name` + `s`), as the SDK generators use. |
 | `asPackageFolder(packageName)` | String | `io.example.app` -> `io/example/app`. |
+
+### `ui`
+
+What the ZDL says of the screens of a service, as data for any framework.
+
+| Function | Returns | Description |
+|---|---|---|
+| `services(zdl)` | List&lt;Map&gt; | Services with `@ui`, in the order of the model. |
+| `navigation(method, service, zdl, pages?)` | Map | Where a command goes, from its `@ui(onSuccess, onFailure)`, checked: `{onSuccess: {page, redirect, written, parts}, onFailure: [{error, exceptionName, page, redirect, written, parts}]}`. `pages`: `{list, details}`, which pages the service has; by default, by role. |
+| `controlKind(field)` | String | Control of a field: its `@widget`, else `select`, `checkbox`, `number`, `decimal`, `date`, `datetime-local`, `time`, `textarea`, `file` or `text`. |
+| `formModel(typeName, zdl)` | Map | Form of an entity or an input: `{type, items, types}`, each item with `kind` (`field`, `values`, `ref`, `object`, `rows`), `name`, `required` and `validations`. |
+
+`navigation` of `@ui(onFailure: { VoidFailed: "redirect:/help/{code}" }) voidInvoice(@natural id) Invoice | VoidFailed`:
+
+```js
+{ onSuccess: { page: 'details', redirect: true, written: false, parts: [] },   // written: false, nothing in the model: the default
+  onFailure: [ { error: 'VoidFailed', exceptionName: 'VoidFailedException', page: 'path', redirect: true, written: true,
+                 parts: [ { text: '/help/' }, { param: 'code', from: 'key' } ] } ] }
+```
+
+- `page`: `list`, `details`, `path`, or null when the service has no page to go to. By default, the details of the aggregate that the command returns, else the list.
+- `parts`: the pieces of a path. `from` says where the value is: `key` (the id or the natural id fields), `base` (a variable of the path of `@ui`), `result` (a field of the returned aggregate, only in `onSuccess`).
+- It fails, naming the method, for an unknown page, a page that the service does not have, `...Details` without an id to show, an error that the method does not declare, an unknown `{parameter}` and a path without `redirect:`.
+
+Items of `formModel`:
+
+| `kind` | What it is | Also has |
+|---|---|---|
+| `field` | a simple value or an enum | `field`, `control` |
+| `values` | an array of them, `String[]` | `field`, `control` of one value |
+| `ref` | a relationship to one entity of another aggregate; its name ends in `Id` | `type`, `relationship` (name of its field) |
+| `object` | a nested type | `type`, `items`, `requiredNames` |
+| `rows` | an array of a nested type, or a relationship to many | `type`, `items` |
+
+The field of the `@lifecycle` is left out. In an optional `object` nothing is `required`: `requiredNames` has what is when something of it is filled in, without the `Boolean` fields. `types` has each nested type once: `{type, items, optional, requiredNames}`, `optional` only when it is so everywhere. It fails for a type that is not in the model, one that contains itself, and a collection inside a nested type.
 
 ### `java`
 
