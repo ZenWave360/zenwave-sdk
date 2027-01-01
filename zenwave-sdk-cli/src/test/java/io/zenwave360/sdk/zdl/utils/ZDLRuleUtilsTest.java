@@ -44,6 +44,29 @@ class ZDLRuleUtilsTest {
     }
 
     @Test
+    void rulesOfATypeThenThoseThatItAndItsFieldsName() {
+        var zdl = ZdlModels.parse("""
+                @aggregate
+                @rules(audited, oneSlot)
+                entity Booking {
+                    @rules(codeFormat)
+                    code String
+                    notes String
+                }
+                input BookingInput {
+                    @rules(codeFormat)
+                    code String
+                }
+                rules (Booking) { oneSlot "One slot" }
+                rules { codeFormat "Two letters" audited "Audited" unused "x" }
+                """);
+        assertEquals(List.of("oneSlot", "audited", "codeFormat"), ZDLRuleUtils.typeRules("Booking", zdl).stream().map(r -> r.get("name")).toList());
+        assertEquals(List.of("codeFormat"), ZDLRuleUtils.typeRules("BookingInput", zdl).stream().map(r -> r.get("name")).toList());
+        assertEquals(List.of(), ZDLRuleUtils.typeRules("Nope", zdl));
+        assertEquals(List.of(), ZDLRuleUtils.typeRules(null, null));
+    }
+
+    @Test
     void textIsOneLine() {
         assertEquals("A \"long\" text", ZDLRuleUtils.ruleText(Map.of("value", "A \"long\"\n    text")));
     }

@@ -1,6 +1,8 @@
 package io.zenwave360.sdk.zdl.utils;
 
 import io.zenwave360.sdk.generators.EntitiesToSchemasConverter;
+import io.zenwave360.sdk.parsers.ZDLParser;
+import io.zenwave360.sdk.processors.OpenApiProcessor;
 import io.zenwave360.sdk.utils.JSONPath;
 import io.zenwave360.sdk.utils.Maps;
 import org.apache.commons.lang3.ObjectUtils;
@@ -15,6 +17,36 @@ import java.util.stream.Collectors;
 import static java.lang.String.format;
 
 public class ZDLHttpUtils {
+
+    /**
+     * Operation of the provided OpenAPIs whose {@code operationId} is the method, as in the OpenAPI slots, with its {@code path} and
+     * {@code httpMethod}; null if none (spec:flows/template-sets#ts-r7).
+     */
+    public static Map<String, Object> findOperation(Map<String, Object> method, Map<String, Object> zdl) {
+        Map<String, Map<String, Object>> apis = Objects.requireNonNullElse(JSONPath.get(zdl, "$.apis"), Map.of());
+        for (Map<String, Object> api : apis.values()) {
+            if (method == null || !"openapi".equals(api.get("type")) || !"provider".equals(Objects.toString(api.get("role"), "provider"))) {
+                continue;
+            }
+            Map<String, Map<String, Object>> paths = JSONPath.get(ZDLParser.getReferencedApiModel(api), "$.paths", Map.of());
+            for (var path : Objects.requireNonNullElse(paths, Map.<String, Map<String, Object>>of()).entrySet()) {
+                for (var entry : path.getValue().entrySet()) {
+                    if (OpenApiProcessor.HTTP_METHODS.contains(entry.getKey()) && entry.getValue() instanceof Map<?, ?> operation
+                            && operation.get("operationId") instanceof String operationId && isSameMethod(method, ZDLFindUtils.findServiceMethod(operationId, zdl))) {
+                        Map<String, Object> copy = new LinkedHashMap<>((Map<String, Object>) operation);
+                        copy.put("path", path.getKey());
+                        copy.put("httpMethod", entry.getKey());
+                        return copy;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isSameMethod(Map<String, Object> method, Map<String, Object> other) {
+        return other != null && Objects.equals(method.get("name"), other.get("name")) && Objects.equals(method.get("serviceName"), other.get("serviceName"));
+    }
 
     public static List<Pair<String, String>> methodParameters(Map operation, String openApiModelNamePrefix, String openApiModelNameSuffix) {
         List<Map<String, Object>> params = new ArrayList((List) operation.getOrDefault("parameters", List.of()));

@@ -12,6 +12,7 @@ import io.zenwave360.sdk.zdl.utils.ZDLCommandResultUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLFindUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLHttpUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLListenerUtils;
+import io.zenwave360.sdk.zdl.utils.ZDLMethodRoleUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLRuleUtils;
 
 /**
@@ -54,6 +55,14 @@ public class ZdlHelperLibrary implements HelperLibrary {
                     a -> ZDLFindUtils.findAllPaginatedEntities(a.map(0))),
             of("entitiesReturnedAsList", "zdl", "List<String>", "Entities returned as arrays by service methods.",
                     a -> ZDLFindUtils.findAllEntitiesReturnedAsList(a.map(0))),
+            of("methodRole", "method, service, zdl", "String",
+                    "What the method is for a UI: `list`, `create`, `get`, `delete`, `update`, `action` or `other` (see [Roles](#roles-of-the-methods)).",
+                    a -> ZDLMethodRoleUtils.methodRole(a.map(0), a.map(1), a.map(2))),
+            of("actionName", "method, service, zdl", "String",
+                    "Action in kebab-case: the end of the HTTP path after its last `{variable}` (`/{id}/void` -> `void`), else the method name without the aggregate (`pauseSubscription` -> `pause`).",
+                    a -> ZDLMethodRoleUtils.actionName(a.map(0), a.map(1), a.map(2))),
+            of("transitionFrom", "method", "List<String>", "The `from` states of its `@transition`, always a list; empty when any state is valid.",
+                    a -> ZDLMethodRoleUtils.transitionFrom(a.map(0))),
             of("methodErrors", "method", "List<Map>",
                     "Errors of the method union: `[{name, output, exceptionName, commit}]`, `output` true when an `output` of that name holds the error data, `commit` true when in `@commitOn`. Empty when none.",
                     a -> ZDLCommandResultUtils.methodErrors(a.map(0))),
@@ -80,6 +89,9 @@ public class ZdlHelperLibrary implements HelperLibrary {
             of("methodRules", "method, zdl", "List<Map>",
                     "Business rules the method names in `@rules(...)` (and deprecated `@policy(...)`), in that order, no duplicates: `[{name, aggregate, value}]`, `aggregate` only when the rules block has a name. Empty when none.",
                     a -> ZDLRuleUtils.methodRules(a.map(0), a.map(1))),
+            of("typeRules", "typeName, zdl", "List<Map>",
+                    "Business rules of an entity, input or output: those of `rules (Type)`, then those that the type and its fields name in `@rules(...)`, no duplicates, shape of `methodRules`. Empty for a name that is not in the model.",
+                    a -> ZDLRuleUtils.typeRules(a.string(0), a.map(1))),
             of("ruleRef", "rule, zdlFile, targetFolder", "String",
                     "Reference to a rule for `@ref` comments: `<path of the ZDL>#rules.<Name>.<rule>` (`#rules.<rule>` in a block without a name), the path relative to the generated project, never absolute. `zdlFile` and `targetFolder` are in the template context.",
                     a -> ZDLRuleUtils.ruleRef(a.map(0), a.string(1), a.string(2))),
@@ -88,6 +100,9 @@ public class ZdlHelperLibrary implements HelperLibrary {
                     a -> ZDLRuleUtils.ruleText(a.map(0))),
             of("httpOption", "method", "Map", "HTTP option of a method: `{httpMethod, httpOptions: {path, params, ...}}` (from `@get`, `@post`, `@put`, `@patch`, `@delete`), or null.",
                     a -> ZDLHttpUtils.getHttpOption(a.map(0))),
+            of("operation", "method, zdl", "Map",
+                    "OpenAPI operation of the method, in the documents the model provides (`openapi(provider)`), by `operationId` as in the OpenAPI slots, plus `path` and `httpMethod`; or null.",
+                    a -> ZDLHttpUtils.findOperation(a.map(0), a.map(1))),
             of("httpPath", "method", "String", "Path of the method HTTP option (`\"\"` if none).",
                     a -> ZDLHttpUtils.getPathFromMethod(a.map(0))),
             of("pathParams", "method", "List<String>", "Names of the `{params}` of the method HTTP path.",

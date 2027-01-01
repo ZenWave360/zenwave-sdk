@@ -197,4 +197,30 @@ public class BackendApplicationTemplateSetTest {
         Assertions.assertEquals("io.zenwave360.example.core.outbound.jpa|jpa", read(generateWithoutPersistence("layout-default", null), "layout.txt"));
         Assertions.assertEquals("io.zenwave360.example.core.outbound.mongodb|mongodb", read(generateWithoutPersistence("layout-user", "mongodb"), "layout.txt"));
     }
+
+    /** {@code forEach} beside the inherited templates, with and without slot (spec:flows/template-sets#ts-r1). */
+    @Test
+    public void forEachEntries() throws Exception {
+        Path set = tempDir.resolve("for-each");
+        Files.createDirectories(set);
+        Files.writeString(set.resolve("zenwave-templates.yml"), """
+                name: for-each
+                helpers: [ zdl, helpers.js ]
+                generators:
+                  backend-application-default:
+                    extends: BackendApplicationProjectTemplates
+                    templates:
+                      - { forEach: '{{zdl.entities}}', as: type, template: type, target: 'types/{{type.name}}.txt', when: '{{not (eq type.name "Address")}}' }
+                      - { slot: service, forEach: '{{commands service}}', as: command, template: command, target: 'commands/{{service.name}}.{{command.name}}.txt' }
+                """);
+        Files.writeString(set.resolve("helpers.js"), "function commands(service) { return Object.values(service.methods).filter(m => m.parameter); }");
+        Files.writeString(set.resolve("type.hbs"), "{{type.className}} {{layout.entitiesPackage}}");
+        Files.writeString(set.resolve("command.hbs"), "{{command.name}} {{zdl.methodRole command service zdl}}");
+        Path out = generate(set.toString(), "for-each-out");
+        Assertions.assertEquals("Customer io.zenwave360.example.core.domain", read(out, "types/Customer.txt"));
+        Assertions.assertFalse(Files.exists(out.resolve("types/Address.txt")));
+        Assertions.assertEquals("createCustomer create", read(out, "commands/CustomerService.createCustomer.txt"));
+        Assertions.assertEquals("updateCustomer update", read(out, "commands/CustomerService.updateCustomer.txt"));
+        Assertions.assertTrue(Files.exists(out.resolve(BASE + "domain/Customer.java")));
+    }
 }

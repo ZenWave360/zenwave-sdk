@@ -27,6 +27,18 @@ public class ZDLHttpUtilsTest {
     }
 
     @Test
+    void findOperationOfTheProvidedOpenAPI() throws IOException {
+        var zdl = loadZDL("src/test/resources/template-sets/zdl-project-openapi/model.zdl");
+        var operation = ZDLHttpUtils.findOperation(ZdlModels.method(zdl, "CustomerService", "getCustomer"), zdl);
+        Assertions.assertEquals("/customers/{id}", operation.get("path"));
+        Assertions.assertEquals("get", operation.get("httpMethod"));
+        Assertions.assertEquals("getCustomer", operation.get("operationId"));
+        Assertions.assertNull(ZDLHttpUtils.findOperation(Map.of("name", "nope", "serviceName", "CustomerService"), zdl));
+        Assertions.assertNull(ZDLHttpUtils.findOperation(Map.of("name", "nope"), Map.of()));
+        Assertions.assertNull(ZDLHttpUtils.findOperation(null, null));
+    }
+
+    @Test
     void testFindMethodParams() throws IOException {
         var model = loadOpenAPI("classpath:io/zenwave360/sdk/resources/openapi/customer-address-openapi.yml");
         var operation = (Map) JSONPath.get(model, "$.paths./customers/customers/{customerId}.put");
