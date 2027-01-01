@@ -12,6 +12,7 @@ import io.zenwave360.sdk.zdl.utils.ZDLCommandResultUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLFindUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLHttpUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLListenerUtils;
+import io.zenwave360.sdk.zdl.utils.ZDLRuleUtils;
 
 /**
  * {@code zdl}: language neutral queries on the ZDL model (curated from {@code ZDLFindUtils}, {@code ZDLHttpUtils},
@@ -76,6 +77,15 @@ public class ZdlHelperLibrary implements HelperLibrary {
             of("isPrimitiveReturnType", "method, zdl", "boolean",
                     "True when the method returns a standard field type (`Long`, `Boolean`, ...), not an entity, input, output, enum or event.",
                     a -> ZDLCommandResultUtils.isPrimitiveReturnType(a.map(0), a.map(1))),
+            of("methodRules", "method, zdl", "List<Map>",
+                    "Business rules the method names in `@rules(...)` (and deprecated `@policy(...)`), in that order, no duplicates: `[{name, aggregate, value}]`, `aggregate` only when the rules block has a name. Empty when none.",
+                    a -> ZDLRuleUtils.methodRules(a.map(0), a.map(1))),
+            of("ruleRef", "rule, zdlFile, targetFolder", "String",
+                    "Reference to a rule for `@ref` comments: `<path of the ZDL>#rules.<Name>.<rule>` (`#rules.<rule>` in a block without a name), the path relative to the generated project, never absolute. `zdlFile` and `targetFolder` are in the template context.",
+                    a -> ZDLRuleUtils.ruleRef(a.map(0), a.string(1), a.string(2))),
+            of("ruleText", "rule", "String",
+                    "Text of a rule in one line, for a line comment; print it with `{{{ }}}`.",
+                    a -> ZDLRuleUtils.ruleText(a.map(0))),
             of("httpOption", "method", "Map", "HTTP option of a method: `{httpMethod, httpOptions: {path, params, ...}}` (from `@get`, `@post`, `@put`, `@patch`, `@delete`), or null.",
                     a -> ZDLHttpUtils.getHttpOption(a.map(0))),
             of("httpPath", "method", "String", "Path of the method HTTP option (`\"\"` if none).",

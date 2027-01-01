@@ -83,4 +83,49 @@ class ZdlProjectPluginTest {
                 .withOption("ZDLProjectGenerator.templates", openSet));
         assertTrue(Files.exists(out.resolve("api/DefaultOpenAPI.txt")), "openapi adapter slots rendered");
     }
+
+    /** {@code zdl.methodRules}, {@code zdl.ruleRef} and {@code zdl.ruleText}, with {@code zdlFile} and {@code targetFolder} from the template context. */
+    @Test
+    void rulesOfAMethodWithTheirReference() throws Exception {
+        Files.createDirectories(out.resolve("set"));
+        Files.writeString(out.resolve("set/zenwave-templates.yml"), """
+                name: rules
+                helpers: [ zdl ]
+                generators:
+                  zdl-project:
+                    templates:
+                      - { slot: service, template: service, target: "{{service.name}}.txt" }
+                """);
+        Files.writeString(out.resolve("set/service.hbs"), """
+                {{~#each service.methods as |method|}}
+                {{method.name}}
+                {{~#each (zdl.methodRules method zdl) as |rule|}}
+                // TODO: rule {{rule.name}}: {{{zdl.ruleText rule}}}
+                // @ref {{{zdl.ruleRef rule zdlFile targetFolder}}}
+                {{~/each}}
+                {{~/each}}
+                """);
+        Files.createDirectories(out.resolve("app/specs"));
+        Files.writeString(out.resolve("app/specs/model.zdl"), """
+                @aggregate
+                entity Booking { court String }
+                rules (Booking) { oneCourt "One \\"court\\" each" }
+                rules { audited "Every change is audited" }
+                service BookingService for (Booking) {
+                    @rules(oneCourt, audited)
+                    book(Booking) Booking
+                    getBooking(id) Booking?
+                }
+                """);
+        new MainGenerator().generate(new ZdlProjectPlugin().withZdlFile(out.resolve("app/specs/model.zdl").toString())
+                .withTargetFolder(out.resolve("app").toString()).withOption("templates", out.resolve("set").toString()));
+        assertEquals("""
+                book
+                // TODO: rule oneCourt: One "court" each
+                // @ref specs/model.zdl#rules.Booking.oneCourt
+                // TODO: rule audited: Every change is audited
+                // @ref specs/model.zdl#rules.audited
+                getBooking
+                """, read("app/BookingService.txt").replace("\r\n", "\n").stripLeading());
+    }
 }

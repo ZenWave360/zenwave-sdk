@@ -11,13 +11,12 @@ import io.zenwave360.sdk.plugins.support.LifecycleSupport;
 import io.zenwave360.sdk.plugins.support.MapperSupport;
 import io.zenwave360.sdk.plugins.support.ModulithSupport;
 import io.zenwave360.sdk.plugins.support.RepositoryIdSupport;
-import io.zenwave360.sdk.plugins.support.RuleRefSupport;
 import io.zenwave360.sdk.plugins.support.ServiceEventPlanner;
 import io.zenwave360.sdk.zdl.utils.ZDLFindUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLJavaSignatureUtils;
+import io.zenwave360.sdk.zdl.utils.ZDLRuleUtils;
 import io.zenwave360.sdk.plugins.support.MethodBodyPlan;
 import io.zenwave360.sdk.plugins.support.ServiceMethodBodyPlanner;
-import org.apache.commons.lang3.StringUtils;
 
 import com.github.jknack.handlebars.Options;
 
@@ -445,65 +444,17 @@ public class BackendApplicationDefaultHelpers {
      */
     public List<Map> methodPolicies(Map<String, Object> method, Options options) {
         var zdl = (Map) options.get("zdl");
-        var names = new LinkedHashSet<String>();
-        names.addAll(methodOptionValues(method, "rules"));
-        names.addAll(methodOptionValues(method, "policy"));
-        var resolved = new LinkedHashSet<Map>();
-        names.forEach(name -> resolved.addAll(lookupNamedRule(zdl, name)));
-        return new ArrayList<>(resolved);
+        return ZDLRuleUtils.methodRules(method, zdl);
     }
 
     /** The rule as {@code <path of the ZDL>#rules.<Aggregate>.<name>}, the target of the {@code @ref} comments. */
     public String ruleRef(Map<String, Object> rule, Options options) {
-        return RuleRefSupport.ruleRef((String) generator.options.get("zdlFile"), (String) generator.options.get("targetFolder"), rule);
+        return ZDLRuleUtils.ruleRef(rule, (String) generator.options.get("zdlFile"), (String) generator.options.get("targetFolder"));
     }
 
     /** The text of a rule in one line, for a line comment. */
     public String ruleText(Map<String, Object> rule, Options options) {
-        return StringUtils.normalizeSpace(String.valueOf(rule.get("value")));
-    }
-
-    private List<String> methodOptionValues(Map<String, Object> method, String optionName) {
-        Object values = JSONPath.get(method, "optionsList[?(@.name == '" + optionName + "')].value", Collections.emptyList());
-        var names = new ArrayList<String>();
-        collectRuleNames(names, values);
-        return names;
-    }
-
-    private void collectRuleNames(List<String> names, Object value) {
-        if (value instanceof Collection<?> collection) {
-            for (Object item : collection) {
-                collectRuleNames(names, item);
-            }
-        } else if (value instanceof String name && !name.isBlank()) {
-            names.add(name);
-        }
-    }
-
-    /**
-     * The model keys a rule by {@code <Aggregate>.<name>} when its block has an aggregate, else by name.
-     * Tries the exact key in {@code $.rules}, then {@code $.policies}, then every entry named like the bare name.
-     */
-    private List<Map> lookupNamedRule(Map zdl, String name) {
-        Map rules = JSONPath.get(zdl, "$.rules", Collections.emptyMap());
-        Map policies = JSONPath.get(zdl, "$.policies", Collections.emptyMap());
-        for (Map source : Arrays.asList(rules, policies)) {
-            if (source != null && source.get(name) instanceof Map found) {
-                return List.of(found);
-            }
-        }
-        var matches = new ArrayList<Map>();
-        for (Map source : Arrays.asList(rules, policies)) {
-            if (source == null) {
-                continue;
-            }
-            for (Object entry : source.values()) {
-                if (entry instanceof Map rule && name.equals(rule.get("name")) && !matches.contains(rule)) {
-                    matches.add(rule);
-                }
-            }
-        }
-        return matches;
+        return ZDLRuleUtils.ruleText(rule);
     }
 
     public String mapperInputSignature(String inputType, Options options) {

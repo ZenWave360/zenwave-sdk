@@ -742,6 +742,9 @@ ZDL model queries (find, HTTP, listeners) and jsonPath.
 | `errorHttpStatus(method, errorName)` | int | HTTP status of a method error: `errors: { Name: 409 }` on the method HTTP annotation, else 422. |
 | `errorHandlers(zdl, operations?)` | List&lt;Map&gt; | One exception handler entry per distinct error: `[{name, output, exceptionName, outputEntity, status}]`, from the methods of `operations` (by `operationId`) or every service method; the first method declaring an error sets its status. Empty when none (falsy in `#if`). |
 | `isPrimitiveReturnType(method, zdl)` | boolean | True when the method returns a standard field type (`Long`, `Boolean`, ...), not an entity, input, output, enum or event. |
+| `methodRules(method, zdl)` | List&lt;Map&gt; | Business rules the method names in `@rules(...)` (and deprecated `@policy(...)`), in that order, no duplicates: `[{name, aggregate, value}]`, `aggregate` only when the rules block has a name. Empty when none. |
+| `ruleRef(rule, zdlFile, targetFolder)` | String | Reference to a rule for `@ref` comments: `<path of the ZDL>#rules.<Name>.<rule>` (`#rules.<rule>` in a block without a name), the path relative to the generated project, never absolute. `zdlFile` and `targetFolder` are in the template context. |
+| `ruleText(rule)` | String | Text of a rule in one line, for a line comment; print it with `{{{ }}}`. |
 | `httpOption(method)` | Map | HTTP option of a method: `{httpMethod, httpOptions: {path, params, ...}}` (from `@get`, `@post`, `@put`, `@patch`, `@delete`), or null. |
 | `httpPath(method)` | String | Path of the method HTTP option (`""` if none). |
 | `pathParams(method)` | List&lt;String&gt; | Names of the `{params}` of the method HTTP path. |
@@ -749,6 +752,15 @@ ZDL model queries (find, HTTP, listeners) and jsonPath.
 | `requestBodyType(method, zdl)` | String | Request body type of a method (the inner type for `@inline` inputs), or null. |
 | `httpMethodParameters(operation, modelNamePrefix?, modelNameSuffix?)` | List&lt;Map&gt; | Java parameters of an OpenAPI operation (path/query/header params sorted required first, multipart properties, then the request body): `[{type, name}]`. |
 | `listenerGroups(zdl, options?)` | List&lt;Map&gt; | Service methods with `@listener`, grouped by consumed channel (as the SDK listener generators see them). |
+
+Rules of a command as TODOs, with a reference to each one in the ZDL (`zdlFile` and `targetFolder` are options of every run, always in the context of `ZdlProjectPlugin`):
+
+```hbs
+{{~#each (zdl.methodRules method zdl) as |rule|}}
+// TODO: rule {{rule.name}}: {{{zdl.ruleText rule}}}
+// @ref {{{zdl.ruleRef rule zdlFile targetFolder}}}
+{{~/each}}
+```
 
 ### `naming`
 
