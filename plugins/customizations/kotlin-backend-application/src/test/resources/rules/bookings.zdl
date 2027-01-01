@@ -1,0 +1,43 @@
+@aggregate
+entity Booking {
+    player String required
+}
+
+@aggregate
+entity Slot {
+    court String required
+}
+
+input BookSlotInput {
+    player String required
+}
+
+input CloseSlotInput {
+    reason String
+}
+
+rules (Booking) {
+    oneSlotPerBooking "A booking takes one slot, and a player who wants two makes two bookings, whatever the \"offer\" of the day says"
+    @invariant cancelBefore24h "A booking is cancelled 24 hours before"
+}
+
+rules {
+    everythingIsAudited "Every change is audited"
+}
+
+aggregate SlotAggregate (Slot) {
+    @rules(everythingIsAudited)
+    closeSlot(CloseSlotInput)
+}
+
+service BookingService for (Booking) {
+    @rules(oneSlotPerBooking, everythingIsAudited)
+    bookSlot(BookSlotInput) Booking
+    @rules(Booking.cancelBefore24h)
+    cancelBooking(id)
+    listBookings() Booking[]
+}
+
+service SlotService for (SlotAggregate) {
+    closeSlot(id, CloseSlotInput) Slot
+}

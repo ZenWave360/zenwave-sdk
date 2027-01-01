@@ -11,6 +11,7 @@ import io.zenwave360.sdk.plugins.support.LifecycleSupport;
 import io.zenwave360.sdk.plugins.support.MapperSupport;
 import io.zenwave360.sdk.plugins.support.ModulithSupport;
 import io.zenwave360.sdk.plugins.support.RepositoryIdSupport;
+import io.zenwave360.sdk.plugins.support.RuleRefSupport;
 import io.zenwave360.sdk.plugins.support.ServiceEventPlanner;
 import io.zenwave360.sdk.zdl.utils.ZDLFindUtils;
 import io.zenwave360.sdk.zdl.utils.ZDLJavaSignatureUtils;
@@ -450,6 +451,16 @@ public class BackendApplicationDefaultHelpers {
         var resolved = new LinkedHashSet<Map>();
         names.forEach(name -> resolved.addAll(lookupNamedRule(zdl, name)));
         return new ArrayList<>(resolved);
+    }
+
+    /** The rule as {@code <path of the ZDL>#rules.<Aggregate>.<name>}, the target of the {@code @ref} comments. */
+    public String ruleRef(Map<String, Object> rule, Options options) {
+        return RuleRefSupport.ruleRef((String) generator.options.get("zdlFile"), (String) generator.options.get("targetFolder"), rule);
+    }
+
+    /** The text of a rule in one line, for a line comment. */
+    public String ruleText(Map<String, Object> rule, Options options) {
+        return StringUtils.normalizeSpace(String.valueOf(rule.get("value")));
     }
 
     private List<String> methodOptionValues(Map<String, Object> method, String optionName) {

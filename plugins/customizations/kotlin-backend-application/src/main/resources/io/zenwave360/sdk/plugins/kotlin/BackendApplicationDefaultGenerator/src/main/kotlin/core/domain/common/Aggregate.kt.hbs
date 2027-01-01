@@ -41,6 +41,7 @@ class {{aggregate.name}} {
         {{aggregateTransitionsClassName ../aggregate}}.{{transitionMethodName method}}(rootEntity)
         {{~/if}}
         // TODO: implement this command
+        {{~> (partial '../../implementation/partials/rulesTodo')}}
         {{~#if method.parameter}}
         mapper.update(rootEntity, input)
         {{~/if}}
