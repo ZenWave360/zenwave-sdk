@@ -4,15 +4,20 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -133,7 +138,7 @@ public final class ProjectSource {
                         break;
                     }
                 }
-                if (here.isEmpty()) {
+                if (here.isEmpty() && !file.isDefault()) {
                     missing.add(new MissingFile(file, String.join(", and ", reasons)));
                 }
                 here.forEach(it -> found.putIfAbsent(it.kind() + " " + it.path().toLowerCase(Locale.ROOT), it));
@@ -172,7 +177,7 @@ public final class ProjectSource {
         }
     }
 
-    /** Only the folders of a path with a {@code *} are listed. */
+    /** Only the folders of a path with a {@code *} are listed, and for a {@code **} those below too. */
     private static List<Path> paths(Path place, SpecFile file) throws IOException {
         List<Path> paths = List.of(place);
         for (int i = 0; i < file.getSegments().size(); i++) {
@@ -180,7 +185,9 @@ public final class ProjectSource {
             String segment = file.getSegments().get(index);
             var next = new ArrayList<Path>();
             for (Path folder : paths) {
-                if (!segment.contains("*")) {
+                if (file.isAnyFolders(index)) {
+                    next.addAll(foldersIn(folder, name -> file.matches(index, name)));
+                } else if (!segment.contains("*")) {
                     next.add(folder.resolve(segment));
                 } else if (Files.isDirectory(folder)) {
                     try (Stream<Path> children = Files.list(folder)) {
@@ -191,12 +198,31 @@ public final class ProjectSource {
             paths = next;
         }
         var files = new ArrayList<Path>();
-        for (Path path : paths) {
+        // two ** in a path reach the same folder in several ways
+        for (Path path : new TreeSet<>(paths)) {
             if (Files.isRegularFile(path)) {
                 files.add(EventModelSource.asOnDisk(path));
             }
         }
         return files;
+    }
+
+    /** The folder itself and those below it, without what is in a folder that is not wanted. */
+    private static List<Path> foldersIn(Path root, Predicate<String> isWanted) throws IOException {
+        var folders = new ArrayList<Path>();
+        if (Files.isDirectory(root)) {
+            Files.walkFileTree(root, new SimpleFileVisitor<>() {
+                @Override
+                public FileVisitResult preVisitDirectory(Path folder, BasicFileAttributes attributes) {
+                    if (!folder.equals(root) && !isWanted.test(folder.getFileName().toString())) {
+                        return FileVisitResult.SKIP_SUBTREE;
+                    }
+                    folders.add(folder);
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        }
+        return folders;
     }
 
     private static boolean isAddress(String place) {

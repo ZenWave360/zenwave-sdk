@@ -270,7 +270,8 @@ spec:
 
 `projectFile` checks every ZDL, ZFL and event model of the block in one run and one report. The places of `from` are folders,
 from the root of the repository, or addresses, and each file is taken from the first one that has it. Without `from`, it is in
-the repository itself. The use cases and the APIs only have to exist. A mistake in the block is `spec.invalid`, a file
+the repository itself. In a path, `*` is any text in one name and `**` any number of folders. The use cases, the APIs, the
+`iterations`, the `glossary` and the `adrs` only have to exist, and those last three only when the block names them. A mistake in the block is `spec.invalid`, a file
 that no place has `spec.file-missing`, and an event model of no known format `spec.format-unknown`. The event models are checked against
 the ZDLs and ZFLs of the block, and the ZDLs that its flows name, or those of `zdlFiles` and `zflFiles` when they are given.
 When a flow names another copy of a ZDL of the block, with the same `id`, the one of the block is used. The text report ends

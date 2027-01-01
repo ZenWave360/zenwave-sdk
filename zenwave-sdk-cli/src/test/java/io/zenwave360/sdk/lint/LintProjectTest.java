@@ -234,6 +234,49 @@ class LintProjectTest {
     }
 
     @Test
+    void twoStarsAreAnyFoldersButNotThoseWithCopies() throws Exception {
+        write("service/docs/use-cases/a.md", "# A\n");
+        write("service/docs/use-cases/desk/b.md", "# B\n");
+        write("service/docs/use-cases/desk/night/c.md", "# C\n");
+        write("service/docs/use-cases/build/a.md", "# A\n");
+        write("service/docs/use-cases/.old/a.md", "# A\n");
+        write("service/docs/project.md", "---\nspec:\n  - useCases: docs/use-cases/**/*.md\n  - zdl: docs/models/**/*.zdl\n---\n");
+
+        JsonNode report = json.readTree(lint("format=json").stdout());
+
+        assertEquals(List.of("service/docs/use-cases/a.md", "service/docs/use-cases/desk/b.md", "service/docs/use-cases/desk/night/c.md"),
+                used(report).stream().map(it -> it.split(" ")[1]).sorted().toList());
+        assertEquals(List.of("service/docs/project.md:4 spec.file-missing"), findings(report));
+    }
+
+    /** spec:flows/project-spec#ps-r13, ps-r14, ps-r16 */
+    @Test
+    void iterationsGlossaryAndAdrsAreMissingOnlyWhenTheBlockWritesThem() throws Exception {
+        write("service/docs/iterations/01/iteration.md", "# One\n");
+        write("service/docs/words.md", "# Words\n");
+        write("service/docs/project.md", """
+                ---
+                spec:
+                  - iterations:
+                      files: [docs/iterations/*/iteration.md, docs/releases/*.md]
+                      board: docs/board.md
+                    glossary: docs/words.md
+                    adrs: docs/decisions/*.md
+                ---
+                """);
+
+        JsonNode report = json.readTree(lint("format=json").stdout());
+
+        assertEquals(List.of("iterations service/docs/iterations/01/iteration.md", "glossary service/docs/words.md"), used(report).stream().map(String::strip).toList());
+        assertEquals(List.of("service/docs/project.md:4 spec.file-missing", "service/docs/project.md:7 spec.file-missing"), findings(report));
+
+        write("service/docs/project.md", "---\nspec:\n  - iterations: {contract: contract.md}\n---\n");
+        Files.delete(tempDir.resolve("service/docs/iterations/01/iteration.md"));
+        Execution byConvention = lint("format=json", "strict=true");
+        assertEquals(0, byConvention.exitCode(), byConvention.stderr() + byConvention.stdout());
+    }
+
+    @Test
     void aPlaceholderIsAMissingFileAlsoOnWindows() throws Exception {
         writeProject("../<models>", "  - zdl: docs/<context>.zdl");
 
