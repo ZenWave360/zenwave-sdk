@@ -20,8 +20,7 @@ concurrency:
 
 jobs:
   publish-snapshot:
-    # Pilot for git-maven-publisher snapshots (zenwave360/maven-snapshots, branch gh-pages); back to @main once merged there.
-    uses: ZenWave360/release-workflows/.github/workflows/publish-snapshots-maven.yml@feature/git-snapshots
+    uses: ZenWave360/release-workflows/.github/workflows/publish-snapshots-maven.yml@main
     with:
       publish-snapshots: ${{ github.event_name == 'workflow_dispatch' && inputs.publish-snapshots }}
       publish-git-snapshots: true
