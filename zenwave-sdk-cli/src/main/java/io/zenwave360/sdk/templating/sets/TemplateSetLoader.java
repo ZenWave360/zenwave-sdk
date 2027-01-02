@@ -28,6 +28,7 @@ import org.apache.commons.lang3.reflect.FieldUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.jknack.handlebars.Handlebars;
 import io.zenwave360.sdk.Plugin;
+import io.zenwave360.sdk.templating.ForEach;
 import io.zenwave360.sdk.templating.HandlebarsEngine;
 import io.zenwave360.sdk.templating.OutputFormatType;
 import io.zenwave360.sdk.templating.ScriptHelperEngine;
@@ -60,6 +61,9 @@ public final class TemplateSetLoader {
             "consumer", "consumerByService", "consumerByOperation");
 
     private static final String HBS = ".hbs";
+    private static final Pattern NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
+    /** Model keys of every slot, which the element of a {@code forEach} cannot hide. */
+    private static final Set<String> MODEL_KEYS = Set.of("zdl", "context", "generator", "layout");
     private static final Pattern JS_BLOCK = Pattern.compile("\\{\\{\\{\\{\\s*js[\\s}]");
     private static final ObjectMapper MAPPER = new ObjectMapper();
     /** Syntax only: helpers are generator specific, so missing helpers are not reported. */
@@ -519,6 +523,10 @@ public final class TemplateSetLoader {
         void applyEntry(TemplatesKind<?> kind, TemplateSetManifest.Entry entry, String entryPath, Map<String, List<TemplateInput>> slots, Set<TemplateInput> inherited,
                 String baseFolder, Supplier<HandlebarsEngine> fallbackEngine, Set<String> setTemplateFiles, List<TemplateSet.ResolvedEntry> resolved) {
             int errorCount = errors.size();
+            if (entry.forEach != null && !kind.supportsForEach()) {
+                error(entryPath + ".forEach", "only in sections that read a ZDL" + (section.plugin != null ? ", not of " + section.plugin : ""));
+                return;
+            }
             List<TemplateInput> slot = slots.get(entry.slot);
             if (slot == null) {
                 String problem = kind.unknownSlotProblem(entry.slot, pluginClass);
@@ -527,6 +535,7 @@ public final class TemplateSetLoader {
             OutputFormatType format = format(entry, entryPath);
             checkSyntax(entry.target, entryPath + ".target");
             checkSyntax(entry.when, entryPath + ".when");
+            ForEach forEach = checkForEach(kind, entry, entryPath);
 
             String file = TemplateSetSource.normalize(entry.template);
             if (file == null || file.isEmpty()) {
@@ -588,15 +597,15 @@ public final class TemplateSetLoader {
 
             Function<Map<String, Object>, Boolean> whenSkip = entry.when != null ? new TemplateSet.WhenSkip(fallbackEngine, entry.when) : null;
             if (matches.isEmpty()) {
-                slot.add(templateInput(entry, location, format, whenSkip));
-                resolved.add(new TemplateSet.ResolvedEntry(entry.slot, location, origin, entry.target, entry.when, entry.raw));
+                slot.add(templateInput(entry, location, format, whenSkip, forEach));
+                resolved.add(new TemplateSet.ResolvedEntry(entry.slot, location, origin, entry.target, entry.when, entry.raw, forEach));
             } else if (!dynamic) {
                 for (int j : matches) {
                     TemplateInput replaced = slot.get(j);
                     String replacementLocation = location != null ? location : replaced.getTemplateLocation();
-                    slot.set(j, templateInput(entry, replacementLocation, format, whenSkip != null ? whenSkip : replaced.getSkip()));
+                    slot.set(j, templateInput(entry, replacementLocation, format, whenSkip != null ? whenSkip : replaced.getSkip(), forEach));
                     mark(replaced, "replaced");
-                    resolved.add(new TemplateSet.ResolvedEntry(entry.slot, replacementLocation, origin, entry.target, entry.when, entry.raw));
+                    resolved.add(new TemplateSet.ResolvedEntry(entry.slot, replacementLocation, origin, entry.target, entry.when, entry.raw, forEach));
                 }
             } else {
                 // the inherited entry stays for other rendered locations; the replacement renders only where it renders to the path
@@ -610,8 +619,8 @@ public final class TemplateSetLoader {
                             fallbackEngine, inheritedLocation, baseFolder, key, false);
                     replaced.withSkip(new TemplateSet.LocationSkip(replaced.getSkip(), fallbackEngine, inheritedLocation, baseFolder, key, true));
                     mark(replaced, "replaced if location = " + key);
-                    slot.add(j + 1, templateInput(entry, replacementLocation, format, replacementSkip));
-                    added.add(0, new TemplateSet.ResolvedEntry(entry.slot, replacementLocation, origin + " if location = " + key, entry.target, entry.when, entry.raw));
+                    slot.add(j + 1, templateInput(entry, replacementLocation, format, replacementSkip, forEach));
+                    added.add(0, new TemplateSet.ResolvedEntry(entry.slot, replacementLocation, origin + " if location = " + key, entry.target, entry.when, entry.raw, forEach));
                 }
                 resolved.addAll(added);
             }
@@ -628,13 +637,15 @@ public final class TemplateSetLoader {
             return rows;
         }
 
-        TemplateInput templateInput(TemplateSetManifest.Entry entry, String location, OutputFormatType format, Function<Map<String, Object>, Boolean> skip) {
+        TemplateInput templateInput(TemplateSetManifest.Entry entry, String location, OutputFormatType format, Function<Map<String, Object>, Boolean> skip,
+                ForEach forEach) {
             return new TemplateInput()
                     .withTemplateLocation(location)
                     .withTargetFile(entry.target)
                     .withMimeType(entry.raw ? null : format)
                     .withSkipOverwrite(!entry.overwrite)
                     .withRaw(entry.raw)
+                    .withForEach(forEach)
                     .withSkip(skip);
         }
 
@@ -648,6 +659,28 @@ public final class TemplateSetLoader {
                 }
             }
             return formatOf(entry.target);
+        }
+
+        /** The {@code forEach} of the entry, its problems reported (spec:flows/template-sets#ts-r5); null if none. */
+        ForEach checkForEach(TemplatesKind<?> kind, TemplateSetManifest.Entry entry, String entryPath) {
+            if (entry.forEach == null) {
+                return null;
+            }
+            if (!ForEach.isExpression(entry.forEach)) {
+                error(entryPath + ".forEach", "must be exactly one {{...}} expression whose value is a list (got '" + entry.forEach + "')");
+            } else {
+                checkSyntax(entry.forEach, entryPath + ".forEach");
+            }
+            if (!NAME.matcher(entry.as).matches()) {
+                error(entryPath + ".as", "'" + entry.as + "' is not a name (letters, digits and _, not starting with a digit)");
+            } else if (MODEL_KEYS.contains(entry.as)) {
+                error(entryPath + ".as", "'" + entry.as + "' hides the key '" + entry.as + "' of every template");
+            } else if (kind.slotKeys(entry.slot).contains(entry.as)) {
+                error(entryPath + ".as", "'" + entry.as + "' hides the key '" + entry.as + "' of slot '" + entry.slot + "'");
+            } else if (manifest.effectiveOptions(section).containsKey(entry.as)) {
+                error(entryPath + ".as", "'" + entry.as + "' hides the option '" + entry.as + "' of the set");
+            }
+            return new ForEach(entry.forEach, entry.as, prefix + entryPath);
         }
 
         void checkSyntax(String template, String field) {

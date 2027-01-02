@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -34,6 +35,35 @@ public class ZDLRuleUtils {
         var resolved = new LinkedHashSet<Map>();
         names.forEach(name -> resolved.addAll(lookupNamedRule(zdl, name)));
         return new ArrayList<>(resolved);
+    }
+
+    /**
+     * Rules of an entity, input or output: those of {@code rules (Type)}, then those that the type and its fields name in
+     * {@code @rules}, without duplicates (spec:flows/template-sets#ts-r7).
+     */
+    public static List<Map> typeRules(String typeName, Map<String, Object> zdl) {
+        var rules = new LinkedHashSet<Map>();
+        for (String source : List.of("$.rules", "$.policies")) {
+            Map<String, Map> all = Objects.requireNonNullElse(JSONPath.get(zdl, source), Map.of());
+            all.values().stream().filter(rule -> typeName != null && typeName.equals(rule.get("aggregate"))).forEach(rules::add);
+        }
+        var type = findType(typeName, zdl);
+        if (type != null) {
+            rules.addAll(methodRules(type, zdl));
+            JSONPath.get(type, "$.fields", Map.<String, Map<String, Object>>of()).values().forEach(field -> rules.addAll(methodRules(field, zdl)));
+        }
+        return new ArrayList<>(rules);
+    }
+
+    /** The entity, input or output of that name, or null. */
+    static Map<String, Object> findType(String name, Map<String, Object> zdl) {
+        for (String collection : List.of("entities", "inputs", "outputs")) {
+            Map<String, Map<String, Object>> types = zdl == null ? null : (Map) zdl.get(collection);
+            if (types != null && types.get(name) != null) {
+                return types.get(name);
+            }
+        }
+        return null;
     }
 
     public static String ruleKey(Map<?, ?> rule) {

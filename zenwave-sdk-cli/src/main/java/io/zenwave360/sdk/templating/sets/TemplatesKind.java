@@ -60,6 +60,16 @@ public interface TemplatesKind<T> {
         return "unknown slot '" + slot + "'";
     }
 
+    /** True if its generators read a ZDL: entries may have {@code forEach} (spec:flows/template-sets#ts-r6). */
+    default boolean supportsForEach() {
+        return true;
+    }
+
+    /** Model keys that only {@code slot} has, which the element of a {@code forEach} cannot hide. */
+    default List<String> slotKeys(String slot) {
+        return List.of();
+    }
+
     /** Exposes a declared set option without a templates/generator field (e.g. in the template model); no-op by default. */
     default void addOption(T templates, String name, Object value) {
     }

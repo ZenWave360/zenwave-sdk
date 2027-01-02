@@ -25,7 +25,7 @@ public final class TemplateSetManifestParser {
     private static final Set<String> TOP_KEYS = keys("name", "description", "requires", "partials", "helpers", "include", "options", "generators");
     private static final Set<String> OPTION_KEYS = keys("type", "default", "required", "description", "values");
     private static final Set<String> SECTION_KEYS = keys("plugin", "extends", "options", "remove", "types", "formatters", "helpers", "templates");
-    private static final Set<String> ENTRY_KEYS = keys("slot", "template", "target", "when", "format", "overwrite", "raw");
+    private static final Set<String> ENTRY_KEYS = keys("slot", "forEach", "as", "template", "target", "when", "format", "overwrite", "raw");
 
     private static Set<String> keys(String... keys) {
         return new LinkedHashSet<>(List.of(keys));
@@ -391,7 +391,15 @@ public final class TemplateSetManifestParser {
                 return entry;
             }
             unknownKeys(node, path, ENTRY_KEYS);
-            entry.slot = text(node, "slot", path + ".slot", true);
+            entry.forEach = text(node, "forEach", path + ".forEach", false);
+            entry.as = text(node, "as", path + ".as", entry.forEach != null);
+            if (entry.as != null && entry.forEach == null && !node.has("forEach")) {
+                error(path + ".forEach", "required with 'as'");
+            }
+            entry.slot = text(node, "slot", path + ".slot", entry.forEach == null);
+            if (entry.slot == null && entry.forEach != null) {
+                entry.slot = "single"; // evaluated once
+            }
             entry.template = text(node, "template", path + ".template", true);
             entry.target = text(node, "target", path + ".target", true);
             entry.when = text(node, "when", path + ".when", false);

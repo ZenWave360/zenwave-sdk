@@ -16,6 +16,8 @@ public class TemplateOutput {
     private boolean skipOverwrite = false;
     /** Verbatim bytes of a raw output ({@link TemplateInput#isRaw()}), null for rendered outputs. */
     private byte[] rawContent;
+    /** The {@code forEach} this file is an element of, null if none. */
+    private ForEach forEach;
 
     public TemplateOutput(String targetFile, String content) {
         this.targetFile = targetFile;
@@ -58,6 +60,14 @@ public class TemplateOutput {
         this.mimeType = templateOutput.getMimeType();
         this.skipOverwrite = templateOutput.isSkipOverwrite();
         this.rawContent = templateOutput.rawContent;
+    }
+
+    ForEach getForEach() {
+        return forEach;
+    }
+
+    void setForEach(ForEach forEach) {
+        this.forEach = forEach;
     }
 
     public TemplateInput getTemplateInput() {

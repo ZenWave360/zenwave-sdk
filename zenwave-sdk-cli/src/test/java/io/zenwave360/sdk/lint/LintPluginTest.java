@@ -131,6 +131,21 @@ class LintPluginTest {
     }
 
     @Test
+    void whatTheParserCallsAWarningIsOne() throws Exception {
+        Path model = write("rules.zdl", """
+                policies (Lost) {
+                    some "text"
+                }
+                """);
+
+        Execution normal = lint(model, "format=json");
+        JsonNode diagnostics = json.readTree(normal.stdout()).path("diagnostics");
+        assertEquals(0, normal.exitCode(), normal.stdout());
+        assertEquals(List.of("warning", "warning"), diagnostics.findValuesAsText("severity"), normal.stdout());
+        assertEquals(1, lint(model, "strict=true").exitCode());
+    }
+
+    @Test
     void strictTurnsWarningsIntoFailingFindings() throws Exception {
         Path model = write("warning.zdl", """
                 @asyncapi({channel: "payment-authorized"})

@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 
 import com.github.jknack.handlebars.Context;
 import com.github.jknack.handlebars.Helper;
+import io.zenwave360.sdk.templating.ForEach;
 import io.zenwave360.sdk.templating.HandlebarsEngine;
 import io.zenwave360.sdk.templating.ScriptHelperEngine;
 import io.zenwave360.sdk.templating.libraries.HelperLibrary;
@@ -33,9 +34,13 @@ public class TemplateSet implements HandlebarsEngine.Customizer {
 
     /**
      * A manifest entry as resolved at load. {@code origin}: set, base (base templates folder), classpath, override (replaced an
-     * inherited entry). {@code raw}: copied verbatim, {@code templateLocation} is the exact file path.
+     * inherited entry). {@code raw}: copied verbatim, {@code templateLocation} is the exact file path. {@code forEach}: null if none.
      */
-    public record ResolvedEntry(String slot, String templateLocation, String origin, String target, String when, boolean raw) {
+    public record ResolvedEntry(String slot, String templateLocation, String origin, String target, String when, boolean raw, ForEach forEach) {
+        public ResolvedEntry(String slot, String templateLocation, String origin, String target, String when, boolean raw) {
+            this(slot, templateLocation, origin, target, when, raw, null);
+        }
+
         public ResolvedEntry(String slot, String templateLocation, String origin, String target, String when) {
             this(slot, templateLocation, origin, target, when, false);
         }

@@ -94,6 +94,19 @@ Each `operations` item is the OpenAPI operation plus `path`, `httpMethod`, `matc
 
 OpenAPI slots are only valid in `ZdlProjectPlugin` sections (`TemplateSetCheck` reports them as errors under other plugins).
 
+### One file per element of any list
+
+`forEach` and `as` make one file for each element of a list that a helper returns, or of a path of the model; `slot` is then optional:
+
+```yaml
+- forEach: '{{zdl.allErrors zdl}}'      # needs helpers: [ zdl ]
+  as: error
+  template: templates/error.ts.hbs
+  target: 'src/errors/{{error.exceptionName}}.ts'
+```
+
+See [forEach](../plugins/backend-application-default/TEMPLATE-SETS.md#foreach).
+
 ### OpenAPI generated from the ZDL
 
 OpenAPI slots only see apis declared in ZDL `apis { openapi(provider) X { uri "..." } }` whose document exists when `ZdlProjectPlugin` runs. A ZDL without `apis` renders nothing in OpenAPI slots. When the contract is itself generated from the ZDL (`ZDLToOpenAPIPlugin`), run that plugin first, then `ZdlProjectPlugin`, and point the ZDL `apis` entry at the generated file (`uri` is relative to the ZDL file). The ZDL parses fine before the file exists: the document is read by `OpenApiAdaptersGenerator`, not by the parser.

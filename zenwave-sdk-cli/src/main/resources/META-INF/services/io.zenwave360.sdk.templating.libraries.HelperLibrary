@@ -1,3 +1,4 @@
 io.zenwave360.sdk.templating.libraries.ZdlHelperLibrary
 io.zenwave360.sdk.templating.libraries.NamingHelperLibrary
 io.zenwave360.sdk.templating.libraries.JavaHelperLibrary
+io.zenwave360.sdk.templating.libraries.UiHelperLibrary

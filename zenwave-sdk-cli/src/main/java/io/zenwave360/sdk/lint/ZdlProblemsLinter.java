@@ -8,7 +8,8 @@ import io.zenwave360.sdk.utils.JSONPath;
 
 /**
  * Reports the problems found by the ZDL parser: syntax errors, and semantic errors such as unknown types, events,
- * inputs, outputs, aggregates, and invalid {@code @lifecycle} / {@code @transition} states.
+ * inputs, outputs, aggregates, and invalid {@code @lifecycle} / {@code @transition} states. What the parser calls a
+ * warning is one here too.
  */
 public class ZdlProblemsLinter implements Linter {
 
@@ -23,12 +24,14 @@ public class ZdlProblemsLinter implements Linter {
         for (Map<String, Object> problem : problems) {
             String path = problem.get("path") instanceof String value ? value : null;
             String message = String.valueOf(problem.getOrDefault("message", "Unknown problem"));
+            // a deprecated word, a rule that is not declared… do not make the model wrong
+            var severity = "WARNING".equals(problem.get("severity")) ? Severity.warning : Severity.error;
             String ruleId = ruleId(problem.get("code"), path, message);
             // some semantic problems carry an empty location (line 0): locate them by model path instead
             if (problem.get("location") instanceof int[] location && location.length > 2 && location[2] > 0) {
-                context.report(Severity.error, ruleId, message, path, location);
+                context.report(severity, ruleId, message, path, location);
             } else {
-                context.report(Severity.error, ruleId, message, path);
+                context.report(severity, ruleId, message, path);
             }
         }
     }

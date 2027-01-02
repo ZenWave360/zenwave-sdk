@@ -8,6 +8,7 @@ import io.zenwave360.sdk.parsers.WithProjectClassLoader;
 import io.zenwave360.sdk.plugins.ConfigurationProvider;
 import io.zenwave360.sdk.processors.GeneratedFilesProcessor;
 import io.zenwave360.sdk.processors.Processor;
+import io.zenwave360.sdk.templating.ForEach;
 import io.zenwave360.sdk.templating.HandlebarsEngine;
 import io.zenwave360.sdk.templating.sets.TemplateSet;
 import io.zenwave360.sdk.templating.sets.TemplateSetException;
@@ -110,6 +111,7 @@ public class MainGenerator {
         }
         if (plugin instanceof Generator) {
             generatedProjectFiles.addAll(((Generator) plugin).generate(model));
+            ForEach.checkTargets(generatedProjectFiles.getAllTemplateOutputs());
         }
         if (plugin instanceof GeneratedFilesProcessor) {
             ((GeneratedFilesProcessor) plugin).process(generatedProjectFiles);

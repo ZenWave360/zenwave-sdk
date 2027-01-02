@@ -40,6 +40,12 @@ public class CustomHandlebarsHelpersExtraTest {
         assertEquals("[T|b]", out);
     }
 
+    /** A null is not written: the previous value stays. */
+    @Test
+    void assign_and_assignRoot_skip_null() throws IOException {
+        assertEquals("[T|R]", render("{{assign \"a\" \"T\"}}{{assign \"a\" missing}}{{assignRoot \"r\" \"R\"}}{{assignRoot \"r\" missing}}[{{a}}|{{r}}]", model()));
+    }
+
     @Test
     void includes() throws IOException {
         var m = model();

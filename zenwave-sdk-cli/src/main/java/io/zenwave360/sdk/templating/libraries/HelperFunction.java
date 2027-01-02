@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * A function of a {@link HelperLibrary}.
@@ -50,6 +51,13 @@ public record HelperFunction(String name, List<String> params, String returns, S
      * @throws IllegalArgumentException wrong number of arguments or argument types
      */
     public Object invoke(String libraryId, List<?> arguments) {
+        return invoke(libraryId, arguments, name -> null);
+    }
+
+    /**
+     * As {@link #invoke(String, List)}; {@code overrides} gives the JS function that replaces another function of the library, by name, or null.
+     */
+    public Object invoke(String libraryId, List<?> arguments, Function<String, Function<Object, Object>> overrides) {
         List<Object> args = new ArrayList<>(arguments);
         while (args.size() > maxArgs() && args.get(args.size() - 1) == null) {
             args.remove(args.size() - 1);
@@ -59,7 +67,7 @@ public record HelperFunction(String name, List<String> params, String returns, S
                     : minArgs() + (maxArgs() == Integer.MAX_VALUE ? " or more" : ".." + maxArgs())) + " arguments, got " + args.size());
         }
         try {
-            return normalize(body.call(new Args(libraryId + "." + name, args)));
+            return normalize(body.call(new Args(libraryId + "." + name, args, overrides)));
         } catch (ClassCastException e) {
             throw new IllegalArgumentException(libraryId + "." + signature() + ": wrong argument type: " + e.getMessage(), e);
         }
@@ -74,7 +82,18 @@ public record HelperFunction(String name, List<String> params, String returns, S
     }
 
     /** Arguments of a call, with typed accessors; out of range = null. */
-    public record Args(String function, List<Object> values) {
+    public record Args(String function, List<Object> values, Function<String, Function<Object, Object>> overrides) {
+
+        public Args(String function, List<Object> values) {
+            this(function, values, name -> null);
+        }
+
+        /** The one param function {@code name} of this library: the one that a JS helper file put in its place, else {@code own}. */
+        @SuppressWarnings("unchecked")
+        public <T, R> Function<T, R> current(String name, Function<T, R> own) {
+            Function<Object, Object> override = overrides.apply(name);
+            return override == null ? own : value -> (R) override.apply(value);
+        }
 
         public int size() {
             return values.size();

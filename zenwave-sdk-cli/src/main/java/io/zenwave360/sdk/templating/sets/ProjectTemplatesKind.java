@@ -59,6 +59,34 @@ final class ProjectTemplatesKind implements TemplatesKind<ProjectTemplates> {
     }
 
     @Override
+    public List<String> slotKeys(String slot) {
+        return switch (slot) {
+            case "aggregate", "error" -> List.of(slot);
+            case "entity", "input", "output" -> List.of("entity");
+            case "enum", "inputEnum", "eventEnum" -> List.of("enum", "aggregates");
+            case "service" -> List.of("service", "entities");
+            case "domainEvents" -> List.of("event");
+            case "listenersByApi" -> List.of("listenerGroup", "apiId");
+            case "listener" -> List.of("listener", "listenerGroup", "apiId");
+            case "allEntities" -> List.of("entities");
+            case "allEnums" -> List.of("enums");
+            case "allInputs" -> List.of("inputs");
+            case "allOutputs" -> List.of("outputs");
+            case "allServices" -> List.of("services", "entities");
+            case "allDomainEvents", "allExternalEvents" -> List.of("events");
+            case "asyncApiAdapterByApi" -> List.of("asyncapi", "apiId", "apiName", "asyncapiAdaptersModulePrefix", "generatedMappings");
+            case "asyncApiAdapterByChannel" -> List.of("asyncapi", "apiId", "apiName", "asyncapiAdaptersModulePrefix", "channelName", "consumerServiceName",
+                    "consumerServiceInterfaceName", "consumerServiceInterfaceType", "operations", "serviceDependencies", "hasServiceDependencies",
+                    "hasGeneratedMappings", "hasConstructorDependencies");
+            case "openApiByApi" -> List.of("api", "openapi", "operations");
+            case "openApiByService" -> List.of("api", "openapi", "groupKind", "groupName", "service", "serviceName", "operations");
+            case "openApiByOperation" -> List.of("api", "openapi", "operation", "method", "service");
+            case "openApiBySchema" -> List.of("api", "openapi", "schemaName", "schema", "zdlType");
+            default -> List.of();
+        };
+    }
+
+    @Override
     public void addOption(ProjectTemplates templates, String name, Object value) {
         templates.addDocumentedOption(name, value);
     }

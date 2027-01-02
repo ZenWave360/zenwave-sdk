@@ -52,6 +52,11 @@ public class AsyncapiTemplatesKind implements TemplatesKind<AbstractAsyncapiGene
     }
 
     @Override
+    public boolean supportsForEach() {
+        return false;
+    }
+
+    @Override
     public String templatesFolder(AbstractAsyncapiGenerator.Templates templates) {
         return templates.templatesFolder;
     }

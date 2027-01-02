@@ -12,6 +12,8 @@ public class TemplateInput {
     private boolean skipOverwrite = false;
     /** Copied verbatim: the template location is read as bytes, not rendered nor formatted (target is still rendered). */
     private boolean raw = false;
+    /** Rendered once per element of a list, null for once. */
+    private ForEach forEach;
 
     public TemplateInput() {}
 
@@ -33,6 +35,7 @@ public class TemplateInput {
         this.skip = templateInput.skip;
         this.skipOverwrite = templateInput.skipOverwrite;
         this.raw = templateInput.raw;
+        this.forEach = templateInput.forEach;
     }
 
     public String getTemplateLocation() {
@@ -53,6 +56,10 @@ public class TemplateInput {
 
     public boolean isRaw() {
         return raw;
+    }
+
+    public ForEach getForEach() {
+        return forEach;
     }
 
     public String getMimeType() {
@@ -86,6 +93,11 @@ public class TemplateInput {
 
     public TemplateInput withSkipOverwrite(boolean overwrite) {
         this.skipOverwrite = overwrite;
+        return this;
+    }
+
+    public TemplateInput withForEach(ForEach forEach) {
+        this.forEach = forEach;
         return this;
     }
 
